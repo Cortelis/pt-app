@@ -1,6 +1,7 @@
 //! Authentication utilities: password hashing, 6-digit email codes, Brevo email sending.
 
 use std::env;
+use std::error::Error;
 use argon2::{
     password_hash::{rand_core::OsRng, PasswordHash, PasswordHasher, PasswordVerifier, SaltString},
     Argon2,
@@ -33,7 +34,7 @@ pub async fn send_confirmation_email(
     to_email: &str,
     code: &str,
     brevo_api_key: &str,
-) -> Result<(), reqwest::Error> {
+) -> Result<(), Box<dyn Error>> {
     match dotenvy::dotenv() {
         Ok(path) => {
             tracing::debug!(?path, "Loaded .env");
@@ -55,8 +56,12 @@ pub async fn send_confirmation_email(
         "sender": { "name": "Ferris Garden", "email": match env::var("BREVO_SENDER_EMAIL") {
         Ok(path) => {
             tracing::debug!(?path, "Loaded .env");
+            path
         }
-        Err(err) => tracing::debug!("{:?}", (err)),
+        Err(err) => {
+            tracing::debug!("{:?}", (err));
+            return Err(Box::new(err));
+        },
     } },
         "to": [{ "email": to_email }],
         "subject": "Your Ferris Garden confirmation code",
