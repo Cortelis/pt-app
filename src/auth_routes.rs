@@ -505,12 +505,13 @@ pub async fn account_handler(
     headers: HeaderMap,
     Query(params): Query<HomeQuery>,
 ) -> Response {
-    // Guests have nothing to tune here — send them to the home page.
+    // Guests have nothing to tune here — send them to the home page, but keep
+    // the language they were reading in.
+    let lang = params.lang.unwrap_or_else(|| i18n::DEF_LANG.to_owned());
     let Some(existing_sid) = crate::routes::extract_session_id(&headers) else {
-        return Redirect::to("/").into_response();
+        return Redirect::to(&format!("/?lang={lang}")).into_response();
     };
 
-    let lang = params.lang.unwrap_or_else(|| i18n::DEF_LANG.to_owned());
     let translation = i18n::get_translation(&lang);
 
     let user_stats = match db::get_user_stats(&state.db, &existing_sid).await {
@@ -535,7 +536,7 @@ pub async fn account_handler(
         }
     };
     let Some(user) = user else {
-        return Redirect::to("/").into_response();
+        return Redirect::to(&format!("/?lang={lang}")).into_response();
     };
 
     let mut ctx = tera::Context::new();

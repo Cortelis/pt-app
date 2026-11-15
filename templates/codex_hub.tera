@@ -1,0 +1,72 @@
+{% extends "base.tera" %}
+
+{% block title %}{{ translation.codex_hub_title }}{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="/static/css/codex.css?v={{ version }}">
+<link rel="stylesheet" href="/static/css/catalog.css?v={{ version }}">
+{% endblock %}
+
+{% block content %}
+<div class="codex-container">
+
+  <!-- Hero: one compendium per language -->
+  <header class="codex-hero">
+    <div class="codex-badge">📚 {{ translation.codex_hub_badge }}</div>
+    <h1 class="codex-title">{{ translation.codex_hub_title }}</h1>
+    <p class="codex-subtitle">{{ translation.codex_hub_subtitle }}</p>
+  </header>
+
+  <div class="chapter-mascot">
+    <svg class="fg-svg" width="46" height="39" viewBox="0 0 200 170" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ferris reading">
+      {% include "partials/fg_cozy_book.tera" %}
+    </svg>
+    <p class="chapter-mascot-speech">{{ translation.games_mascot }}</p>
+  </div>
+
+  <!-- One card per codex -->
+  <div class="games-grid">
+    {% for g in games %}
+    <article class="game-card {% if g.available %}live{% else %}planned{% endif %}">
+      <div class="game-card-top">
+        <span class="game-icon">{{ g.icon }}</span>
+        <span class="game-status {{ g.status }}">{{ g.status_label }}</span>
+      </div>
+
+      <h3 class="game-title">{{ g.title }}</h3>
+      <p class="game-desc">{{ g.desc }}</p>
+
+      <div class="game-meta-row">
+        <span class="game-code">{{ g.code_file }}</span>
+        {% if g.available %}
+        <span class="game-counts">
+          {{ g.articles }} {{ translation.codex_hub_articles }} &middot;
+          {{ g.chapters }} {{ translation.games_stat_chapters }}
+        </span>
+        {% else %}
+        <span class="game-counts">{{ translation.games_soon }}</span>
+        {% endif %}
+      </div>
+
+      {% if g.available %}
+      <div class="chapter-card-progress">
+        <span class="chapter-progress-label">{{ translation.games_progress_label }}</span>
+        <span class="chapter-progress-val">{{ g.completed }} / {{ g.quests }}</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" style="width: {{ g.percent }}%;"></div>
+      </div>
+
+      <div class="game-links">
+        <a href="{{ g.href }}?lang={{ lang }}" class="game-cta">📖 {{ translation.codex_hub_open }}</a>
+        <a href="/{{ g.slug }}/adventures?lang={{ lang }}" class="game-cta ghost">🗺️ {{ translation.nav_adventures }}</a>
+      </div>
+      {% else %}
+      <div class="game-cta disabled">🔒 {{ translation.games_soon }}</div>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+
+</div>
+{% endblock %}

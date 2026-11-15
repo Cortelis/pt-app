@@ -1,9 +1,9 @@
 {% extends "base.tera" %}
 
-{% block title %}{{ article_title }} - {{ translation.codex_title }}{% endblock %}
+{% block title %}{{ article_title }} - {{ codex_heading }}{% endblock %}
 
 {% block head_extra %}
-<link rel="stylesheet" href="/static/css/codex.css">
+<link rel="stylesheet" href="/static/css/codex.css?v={{ version }}">
 {% endblock %}
 
 {% block content %}
@@ -11,9 +11,11 @@
 
   <!-- Breadcrumb -->
   <nav class="section-breadcrumbs" aria-label="Breadcrumb">
-    <a href="/codex?lang={{ lang }}" class="crumb-link">{{ translation.codex_title }}</a>
+    <a href="/codex?lang={{ lang }}" class="crumb-link">{{ translation.codex_hub_title }}</a>
     <span class="crumb-sep">/</span>
-    <a href="/adventures/{{ chapter_id }}?lang={{ lang }}" class="crumb-link">{{ chapter_title }}</a>
+    <a href="/{{ game.slug }}/codex?lang={{ lang }}" class="crumb-link">{{ game.icon }} {{ game.name }}</a>
+    <span class="crumb-sep">/</span>
+    <a href="/{{ game.slug }}/adventures/{{ chapter_id }}?lang={{ lang }}" class="crumb-link">{{ chapter_title }}</a>
     <span class="crumb-sep">/</span>
     <span class="crumb-current">{{ translation.article_page_badge }}</span>
   </nav>
@@ -22,7 +24,7 @@
   <header class="codex-article-header">
     <span class="article-badge">📜 {{ translation.article_page_badge }}</span>
     <h1 class="codex-article-title">{{ article_title }}</h1>
-    <p class="codex-article-sub">{{ chapter_icon }} {{ chapter_title }}</p>
+    <p class="codex-article-sub">{{ chapter_icon }} {{ chapter_title }} &bull; {{ game.name }}</p>
   </header>
 
   {% if has_article %}
@@ -36,14 +38,14 @@
   <!-- No article yet: graceful coming-soon placeholder -->
   <div class="codex-article-empty">
     <p>📜 {{ translation.article_coming_soon }}</p>
-    <a href="/adventures/{{ chapter_id }}?lang={{ lang }}" class="quest-btn-link">🗂️ {{ translation.open_section }} &rarr;</a>
+    <a href="/{{ game.slug }}/adventures/{{ chapter_id }}?lang={{ lang }}" class="quest-btn-link">🗂️ {{ translation.open_section }} &rarr;</a>
   </div>
   {% endif %}
 
   <!-- Footer links -->
   <footer class="codex-article-footer">
-    <a href="/adventures/{{ chapter_id }}?lang={{ lang }}" class="quest-btn-link">🗂️ {{ chapter_title }}</a>
-    <a href="/codex?lang={{ lang }}" class="quest-btn-link">📖 {{ translation.codex_title }}</a>
+    <a href="/{{ game.slug }}/adventures/{{ chapter_id }}?lang={{ lang }}" class="quest-btn-link">🗂️ {{ chapter_title }}</a>
+    <a href="/{{ game.slug }}/codex?lang={{ lang }}" class="quest-btn-link">📖 {{ codex_heading }}</a>
   </footer>
 
 </div>

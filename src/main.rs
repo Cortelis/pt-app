@@ -7,16 +7,25 @@ use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 mod achievements;
 mod articles;
+mod articles_vi;
+mod articles_zh;
 mod auth;
 mod auth_routes;
+mod config;
 mod db;
 mod db_auth;
 mod error_pages;
+mod games;
+mod golang;
 mod i18n;
+mod i18n_vi;
+mod i18n_zh;
+mod loc;
+mod node;
+mod python;
 mod quests;
 mod routes;
 mod state;
-mod config;
 
 use auth_routes::{
     account_email_confirm_handler, account_email_request_handler, account_handler,
@@ -25,10 +34,17 @@ use auth_routes::{
     recovery_request_handler, register_handler, verify_email_handler,
 };
 use routes::{
-    adventure_chapter_handler, adventures_handler, codex_article_handler, codex_handler,
-    health_handler, home_handler,
-    leaderboard_handler, pending_achievements_handler, quest_runner_handler, quest_shortcut_handler,
-    quick_check_handler, validate_quest_handler,
+    adventures_handler, codex_hub_handler, go_quest_shortcut_handler, golang_adventures_handler,
+    golang_article_handler, golang_chapter_handler, golang_codex_handler, golang_quest_handler,
+    health_handler, home_handler, leaderboard_handler, legacy_article_redirect,
+    legacy_chapter_redirect, legacy_quest_redirect, node_adventures_handler,
+    node_article_handler, node_chapter_handler, node_codex_handler, node_quest_handler,
+    node_quest_shortcut_handler, pending_achievements_handler, python_adventures_handler,
+    python_article_handler, python_chapter_handler, python_codex_handler,
+    python_quest_handler, python_quest_shortcut_handler, quest_shortcut_handler,
+    quick_check_handler, rust_adventures_handler, rust_article_handler,
+    rust_chapter_handler, rust_codex_handler, rust_quest_handler,
+    validate_quest_handler,
 };
 use state::AppState;
 use crate::state::AppStateInner;
@@ -52,7 +68,10 @@ async fn main() -> Result<(), Box<dyn Error>> {
         ))
         .with(tracing_subscriber::fmt::layer())
         .init();
-    tracing::info!("Initializing Ferris Garden (Rust Learning Game v0.0.1)...");
+    tracing::info!(
+        "Initializing Ferris Garden (multi-language learning game v{})...",
+        config::VERSION
+    );
 
     // 2. Initialize Database (SQLite with automatic migrations)
     let db_url = env::var("DATABASE_URL").unwrap_or("sqlite://app.db?mode=rwc".to_string());
@@ -86,15 +105,53 @@ async fn main() -> Result<(), Box<dyn Error>> {
     );
 
     // 6. Setup Router & Static File Serving
+    //
+    // v0.1.0 layout: /adventures and /codex are catalogs of independent
+    // language games. Each game owns its own subtree (/rust/…, /python/…),
+    // its own progression chain, and its own codex. XP is shared.
     let app = Router::new()
         .route("/", routing::get(home_handler))
+        // --- Catalogs -------------------------------------------------
         .route("/adventures", routing::get(adventures_handler))
-        .route("/adventures/{chapter}", routing::get(adventure_chapter_handler))
-        .route("/codex", routing::get(codex_handler))
-        .route("/codex/{chapter}/article", routing::get(codex_article_handler))
+        .route("/codex", routing::get(codex_hub_handler))
+        // --- Rust game ------------------------------------------------
+        .route("/rust/adventures", routing::get(rust_adventures_handler))
+        .route("/rust/adventures/{chapter}", routing::get(rust_chapter_handler))
+        .route("/rust/quests/{quest_id}", routing::get(rust_quest_handler))
+        .route("/rust/quest/{quest_id}", routing::get(rust_quest_handler))
+        .route("/rust/codex", routing::get(rust_codex_handler))
+        .route("/rust/codex/{chapter}/article", routing::get(rust_article_handler))
+        // --- Python game ----------------------------------------------
+        .route("/python/adventures", routing::get(python_adventures_handler))
+        .route("/python/adventures/{chapter}", routing::get(python_chapter_handler))
+        .route("/python/quests/{quest_id}", routing::get(python_quest_handler))
+        .route("/python/quest/{quest_id}", routing::get(python_quest_handler))
+        .route("/python/codex", routing::get(python_codex_handler))
+        .route("/python/codex/{chapter}/article", routing::get(python_article_handler))
+        // --- Node.js game ---------------------------------------------
+        .route("/node/adventures", routing::get(node_adventures_handler))
+        .route("/node/adventures/{chapter}", routing::get(node_chapter_handler))
+        .route("/node/quests/{quest_id}", routing::get(node_quest_handler))
+        .route("/node/quest/{quest_id}", routing::get(node_quest_handler))
+        .route("/node/codex", routing::get(node_codex_handler))
+        .route("/node/codex/{chapter}/article", routing::get(node_article_handler))
+        // --- Go game ---------------------------------------------------
+        .route("/golang/adventures", routing::get(golang_adventures_handler))
+        .route("/golang/adventures/{chapter}", routing::get(golang_chapter_handler))
+        .route("/golang/quests/{quest_id}", routing::get(golang_quest_handler))
+        .route("/golang/quest/{quest_id}", routing::get(golang_quest_handler))
+        .route("/golang/codex", routing::get(golang_codex_handler))
+        .route("/golang/codex/{chapter}/article", routing::get(golang_article_handler))
+        // --- Legacy single-game URLs (pre-v0.1.0) → permanent redirects
+        .route("/adventures/{chapter}", routing::get(legacy_chapter_redirect))
+        .route("/codex/{chapter}/article", routing::get(legacy_article_redirect))
+        .route("/quest/{quest_id}", routing::get(legacy_quest_redirect))
         .route("/leaderboard", routing::get(leaderboard_handler))
-        .route("/quest/{quest_id}", routing::get(quest_runner_handler))
+        // Short links: /rust-07-floats, /py-01-print, /node-01-console, /go-01-package
         .route("/rust-{slug}", routing::get(quest_shortcut_handler))
+        .route("/py-{slug}", routing::get(python_quest_shortcut_handler))
+        .route("/node-{slug}", routing::get(node_quest_shortcut_handler))
+        .route("/go-{slug}", routing::get(go_quest_shortcut_handler))
         // Account cabinet & password recovery (Brevo-only auth era)
         .route("/account", routing::get(account_handler))
         .route("/recovery", routing::get(recovery_page_handler))

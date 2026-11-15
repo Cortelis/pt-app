@@ -1,1 +1,1 @@
-pub const VERSION: &str = "0.0.24 Beta";
+pub const VERSION: &str = "0.3.0";

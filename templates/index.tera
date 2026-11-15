@@ -1,7 +1,7 @@
 {% extends "base.tera" %}
 
 {% block head_extra %}
-<link rel="stylesheet" href="/static/css/home.css">
+<link rel="stylesheet" href="/static/css/home.css?v={{ version }}">
 {% endblock %}
 
 {% block content %}
@@ -13,7 +13,7 @@
       <span>{{ translation.badge_mva }} &bull; {{ version }}</span>
     </div>
     <h1 class="hero-title">
-      {{ translation.hero_title_1 }} <span class="highlight">{{ translation.hero_title_highlight }}</span> {{ translation.hero_title_2 }}
+      {{ translation.hero_title_1 }} <span class="highlight">{{ translation.hero_title_highlight }}</span>
     </h1>
     <p class="hero-desc">
       {{ translation.hero_desc }}
@@ -175,13 +175,14 @@
         <span class="tag">Zero Cost</span>
         <span class="tag">Memory Safe</span>
       </div>
+      <a class="world-open" href="/rust/adventures?lang={{ lang }}">🦀 {{ translation.games_play }}</a>
     </div>
 
-    <!-- 2. Python (In Development) -->
-    <div class="world-card in-dev">
+    <!-- 2. Python (Active since v0.1.0) -->
+    <div class="world-card active">
       <div class="world-card-header">
         <div class="world-icon">🐍</div>
-        <span class="world-status-pill in-dev">{{ translation.world_python_status }}</span>
+        <span class="world-status-pill active">{{ translation.world_python_status }}</span>
       </div>
       <h3 class="world-title">{{ translation.world_python_title }}</h3>
       <p class="world-desc">{{ translation.world_python_desc }}</p>
@@ -190,13 +191,14 @@
         <span class="tag">Generators</span>
         <span class="tag">AsyncIO</span>
       </div>
+      <a class="world-open" href="/python/adventures?lang={{ lang }}">🐍 {{ translation.games_play }}</a>
     </div>
 
-    <!-- 3. Node.js (Planned) -->
-    <div class="world-card planned">
+    <!-- 3. Node.js (Active since v0.2.0) -->
+    <div class="world-card active">
       <div class="world-card-header">
         <div class="world-icon">🟩</div>
-        <span class="world-status-pill planned">{{ translation.world_node_status }}</span>
+        <span class="world-status-pill active">{{ translation.world_node_status }}</span>
       </div>
       <h3 class="world-title">{{ translation.world_node_title }}</h3>
       <p class="world-desc">{{ translation.world_node_desc }}</p>
@@ -205,13 +207,14 @@
         <span class="tag">Streams</span>
         <span class="tag">V8 Engine</span>
       </div>
+      <a class="world-open" href="/node/adventures?lang={{ lang }}">🟩 {{ translation.games_play }}</a>
     </div>
 
-    <!-- 4. Go (Planned) -->
-    <div class="world-card planned">
+    <!-- 4. Go (Active since v0.3.0) -->
+    <div class="world-card active">
       <div class="world-card-header">
         <div class="world-icon">🐹</div>
-        <span class="world-status-pill planned">{{ translation.world_go_status }}</span>
+        <span class="world-status-pill active">{{ translation.world_go_status }}</span>
       </div>
       <h3 class="world-title">{{ translation.world_go_title }}</h3>
       <p class="world-desc">{{ translation.world_go_desc }}</p>
@@ -220,6 +223,7 @@
         <span class="tag">Channels</span>
         <span class="tag">Fast Systems</span>
       </div>
+      <a class="world-open" href="/golang/adventures?lang={{ lang }}">🐹 {{ translation.games_play }}</a>
     </div>
   </div>
 </section>

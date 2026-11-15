@@ -163,6 +163,9 @@ impl Quest {
     /// Marker text of slot i (1-based): slot 1 = `{slot}`, slot 2+ = `{slotN}`.
     /// Note: `{slot}` is NOT a substring of `{slot2}`, so the markers never
     /// collide during a literal search.
+    /// (The HTTP layer has its own game-agnostic copy; this one is used by
+    /// the catalog tests and by any Rust-only tooling.)
+    #[allow(dead_code)]
     pub fn slot_marker(i: usize) -> String {
         if i <= 1 { "{slot}".to_string() } else { format!("{{slot{i}}}") }
     }
@@ -420,9 +423,9 @@ pub static QUESTS: &[Quest] = &[
             "    let lion_awake = true;",
             "    // if works as an expression here and returns a string",
             "    let status = {slot} lion_awake {",
-            "        \"the guard is awake\",",
+            "        \"the guard is awake\"",
             "    } else {",
-            "        \"the guard dozes\",",
+            "        \"the guard dozes\"",
             "    };",
             "    println!(\"{}\", status);",
             "}",
@@ -566,7 +569,7 @@ pub static QUESTS: &[Quest] = &[
             "    let guardian = Guardian { power: 42, shield: 10 };",
             "    // The sacred dot opens the chest of values",
             "    let strength = guardian.{slot};",
-            "    println!(\"Strength: {}\", strength);",
+            "    println!(\"Strength: {}\", strength);  // 42",
             "}",
         ],
     },
@@ -623,6 +626,7 @@ pub static QUESTS: &[Quest] = &[
             "    Open,",
             "}",
             "fn main() {",
+            "    // The gate begins in its first, sealed state",
             "    let gate = GateStatus::{slot2};",
             "    let _ = gate;",
             "}",
@@ -1148,11 +1152,11 @@ pub static QUESTS: &[Quest] = &[
     },
     Quest {
         id: "rust-68-zero-pad", chapter_id: "formatting", number: 68, xp_reward: 25,
-        answers: &[&["{:08}"]], placeholders: &[None],
+        answers: &[&["{:08}", "{:0>8}"]], placeholders: &[None],
         code: &[
             "fn main() {",
             "    let scroll_id = 42;",
-            "    // Zero padding: the number in ceremonial width",
+            "    // Zero padding, width 8: the artifact number 00000042",
             "    println!(\"Artifact #{slot}\", scroll_id);",
             "}",
         ],

@@ -1,21 +1,28 @@
 {% extends "base.tera" %}
 
-{% block title %}{{ translation.adventures_title }}{% endblock %}
+{% block title %}{{ game_title }}{% endblock %}
 
 {% block head_extra %}
-<link rel="stylesheet" href="/static/css/adventures.css">
+<link rel="stylesheet" href="/static/css/adventures.css?v={{ version }}">
 {% endblock %}
 
 {% block content %}
 <div class="adventures-container">
 
-  <!-- Hero Header -->
-  <header class="adventures-hero">
-    <div class="adventures-badge">🗺️ {{ translation.adventures_badge }}</div>
-    <h1 class="adventures-title">{{ translation.adventures_title }}</h1>
-    <p class="adventures-subtitle">{{ translation.adventures_subtitle }}</p>
+  <!-- Breadcrumb: the game library is the new root -->
+  <nav class="chapter-breadcrumbs" aria-label="Breadcrumb">
+    <a href="/adventures?lang={{ lang }}" class="crumb-link">{{ translation.games_badge }}</a>
+    <span class="crumb-sep">/</span>
+    <span class="crumb-current">{{ game.icon }} {{ game.name }}</span>
+  </nav>
 
-    <!-- Player Stats Overview Bar -->
+  <!-- Game Hero -->
+  <header class="adventures-hero">
+    <div class="adventures-badge">{{ game.icon }} {{ game.name }} &bull; {{ game.edition }}</div>
+    <h1 class="adventures-title">{{ game_title }}</h1>
+    <p class="adventures-subtitle">{{ game_subtitle }}</p>
+
+    <!-- Player Stats Overview Bar (per-game completion, shared XP purse) -->
     <div class="stats-overview-bar">
       <div class="stat-card">
         <span class="stat-icon">✨</span>
@@ -28,7 +35,7 @@
       <div class="stat-card">
         <span class="stat-icon">🏆</span>
         <div class="stat-info">
-          <span class="stat-value">{{ user_stats.completed_count }} <span class="stat-total">/ {{ total_quests_num }}</span></span>
+          <span class="stat-value">{{ game_completed }} <span class="stat-total">/ {{ game_total }}</span></span>
           <span class="stat-label">{{ translation.adventures_stat_completed }}</span>
         </div>
       </div>
@@ -37,7 +44,7 @@
         <svg class="fg-svg" width="36" height="28" viewBox="0 0 18 14" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pixel Ferris">{% include "partials/fg_pixel_body.tera" %}</svg>
         <div class="stat-info">
           <span class="stat-value">
-            {% if user_stats.xp >= 100 %}
+            {% if game_percent >= 50 %}
               {{ translation.adventures_rank_adept }}
             {% else %}
               {{ translation.adventures_rank_beginner }}
@@ -47,28 +54,18 @@
         </div>
       </div>
     </div>
+
+    <div class="chapter-mascot">
+      <svg class="fg-svg" width="46" height="39" viewBox="0 0 200 170" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ferris">{% include "partials/fg_cozy.tera" %}</svg>
+      <p class="chapter-mascot-speech">{{ game_mascot }}</p>
+    </div>
   </header>
 
-  <!-- World 1: Rust (Active Realm) — 11 chapters -->
+  <!-- Chapter cards grid: each chapter is its own paginated path -->
   <section class="realm-section active-realm">
-    <div class="realm-header">
-      <div class="realm-badge-icon">
-        <svg class="fg-svg fg-bob" width="36" height="28" viewBox="0 0 18 14" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pixel Ferris">{% include "partials/fg_pixel_body.tera" %}</svg>
-      </div>
-      <div class="realm-title-group">
-        <div class="realm-tags">
-          <span class="tag-status active">● {{ translation.world_rust_status }}</span>
-          <span class="tag-lang">Rust 2024 Edition</span>
-        </div>
-        <h2 class="realm-title">{{ translation.world_rust_title }}</h2>
-        <p class="realm-desc">{{ translation.world_rust_desc }}</p>
-      </div>
-    </div>
-
-    <!-- Chapter cards grid: each chapter is its own paginated path -->
     <div class="chapters-grid">
       {% for ch in chapters %}
-      <a href="/adventures/{{ ch.id }}?lang={{ lang }}" class="chapter-card {% if ch.completed_all %}completed{% endif %}">
+      <a href="/{{ game.slug }}/adventures/{{ ch.id }}?lang={{ lang }}" class="chapter-card {% if ch.completed_all %}completed{% endif %}">
         <div class="chapter-card-top">
           <span class="chapter-card-icon">{{ ch.icon }}</span>
           <span class="chapter-card-num">§{{ ch.number }}</span>

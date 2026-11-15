@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}{{ translation.app_title }}{% endblock %} - Ferris & The Rust Garden</title>
+  <title>{% block title %}{{ translation.app_title }}{% endblock %} - Ferris Garden</title>
   <meta name="description" content="{{ translation.app_subtitle }}">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦀</text></svg>">
-  <link rel="stylesheet" href="/static/css/tokens.css">
-  <link rel="stylesheet" href="/static/css/layout.css">
-  <link rel="stylesheet" href="/static/css/sky.css">
+  <link rel="stylesheet" href="/static/css/tokens.css?v={{ version }}">
+  <link rel="stylesheet" href="/static/css/layout.css?v={{ version }}">
+  <link rel="stylesheet" href="/static/css/sky.css?v={{ version }}">
   {% block head_extra %}{% endblock %}
 </head>
 <body data-lang="{{ lang | default(value='en') }}"
@@ -102,7 +102,7 @@
         </span>
         <div class="brand-title">
           <span class="brand-name">Ferris Garden</span>
-          <span class="brand-sub">Rust & Systems Odyssey</span>
+          <span class="brand-sub">Rust &bull; Python &bull; Node &bull; Go</span>
         </div>
       </a>
 
@@ -118,9 +118,11 @@
 
         <!-- Language Picker -->
         <select id="lang-picker" class="lang-picker" title="{{ translation.select_language }}">
-          <option value="ru" {% if lang == "ru" %}selected{% endif %}>ru</option>
-          <option value="en" {% if lang == "en" %}selected{% endif %}>en</option>
+          <option value="ru" {% if lang == "ru" %}selected{% endif %}>Русский</option>
+          <option value="en" {% if lang == "en" %}selected{% endif %}>English</option>
           <option value="ko" {% if lang == "ko" %}selected{% endif %}>한국어</option>
+          <option value="zh" {% if lang == "zh" %}selected{% endif %}>中文</option>
+          <option value="vi" {% if lang == "vi" %}selected{% endif %}>Tiếng Việt</option>
         </select>
 
         <!-- Theme Picker -->
@@ -130,6 +132,8 @@
           <option value="system">💻 {{ translation.theme_system }}</option>
         </select>
 
+        <!-- Pink CTA: always visible, always points at the game library
+             (/adventures), which since v0.1.0 is a catalog of every world. -->
         <a href="/adventures?lang={{ lang }}" class="btn-play-header">🪄 {{ translation.start_adventure }}</a>
 
         <!-- Auth actions live in the BOTTOM DOCK (same element IDs,
@@ -316,7 +320,7 @@
       </button>
   </nav>
 
-  <script src="/static/js/app.js"></script>
+  <script src="/static/js/app.js?v={{ version }}"></script>
   {% block scripts_extra %}{% endblock %}
 </body>
 </html>

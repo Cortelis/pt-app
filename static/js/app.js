@@ -55,7 +55,7 @@ function applyTheme(theme) {
 }
 
 /* -------------------------------------------------------------
- * 2. MULTILINGUAL PICKER (KO, EN, RU)
+ * 2. MULTILINGUAL PICKER (EN, RU, KO, ZH, VI)
  * ------------------------------------------------------------- */
 function initLanguagePicker() {
   const langPicker = document.getElementById('lang-picker');
@@ -164,7 +164,7 @@ function initSpellPlayground() {
       if (data.correct) {
         markDemo('correct');
         resultBox.className = 'spell-result-box success';
-        resultBox.innerHTML = `✨ <span>${data.message}</span>`;
+        resultBox.innerHTML = `✨ <span>${escapeHtml(data.message)}</span>`;
         if (speechBubble) {
           speechBubble.textContent = data.mascot_response || "🦀: Ура! Компилятор счастлив, руна mut оживила код!";
         }
@@ -206,7 +206,7 @@ function initSpellPlayground() {
       } else {
         markDemo('wrong');
         resultBox.className = 'spell-result-box error';
-        resultBox.innerHTML = `⚠️ <span>${data.message}</span>`;
+        resultBox.innerHTML = `⚠️ <span>${escapeHtml(data.message)}</span>`;
         if (speechBubble) {
           speechBubble.textContent = data.mascot_response || "🦀: Упс! Rust защищает память — вспомни, какое слово делает переменную изменяемой?";
         }
@@ -504,6 +504,52 @@ function initAuthUI() {
 /* -------------------------------------------------------------
  * 6. QUEST RUNNER ENGINE (Stage 5)
  * ------------------------------------------------------------- */
+
+/**
+ * Escapes text before it is placed into `innerHTML`.
+ *
+ * Server messages echo the token the player typed (see the wrong-answer
+ * replies), so a slot value like `<img src=x onerror=…>` would otherwise be
+ * injected as markup. Everything we render from the API is plain text.
+ */
+function escapeHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Game subtree of the CURRENT page: "/python" on /python/quests/…, "/rust"
+ * on /rust/…, "" when the page is not inside a game subtree.
+ */
+function currentGameBase() {
+  const m = window.location.pathname.match(/^\/(rust|python|node|golang)\//);
+  return m ? `/${m[1]}` : '';
+}
+
+/**
+ * Fallback URL builder for the "Next quest" button.
+ *
+ * The game subtree is taken from the CURRENT path, so the link can never
+ * jump into another game. Only when the page is not inside a game subtree
+ * do we fall back to the quest-id prefix.
+ *
+ * In practice this is a safety net: the API returns `next_quest_url`
+ * already assembled on the server, and that value always wins.
+ */
+function questUrlFor(questId, lang) {
+  const id = String(questId);
+  const base = currentGameBase()
+    || (id.startsWith('py-') ? '/python'
+      : id.startsWith('node-') ? '/node'
+      : id.startsWith('go-') ? '/golang'
+      : '/rust');
+  return `${base}/quests/${id}?lang=${encodeURIComponent(lang)}`;
+}
+
 function initQuestRunner() {
   const compileBtn = document.getElementById('btn-compile-quest');
   const tokenInput = document.getElementById('quest-token-input');
@@ -575,7 +621,7 @@ function initQuestRunner() {
         if (feedbackBox) {
           feedbackBox.hidden = false;
           feedbackBox.className = 'runner-feedback-box success';
-          feedbackBox.innerHTML = `✨ <span>${data.message}</span>`;
+          feedbackBox.innerHTML = `✨ <span>${escapeHtml(data.message)}</span>`;
         }
         if (mascotSpeech) {
           mascotSpeech.textContent = data.mascot_response;
@@ -584,7 +630,15 @@ function initQuestRunner() {
         setMascotMood('cozy', 'runner-mascot-cozy', 'runner-mascot-grump');
         if (nextQuestBtn && data.next_quest_id) {
           nextQuestBtn.hidden = false;
-          nextQuestBtn.href = `/quest/${data.next_quest_id}?lang=${encodeURIComponent(currentLang)}`;
+          // Server-side truth first, but never accept a URL that would leave
+          // the game the player is currently in: the next quest always
+          // belongs to the same language.
+          const base = currentGameBase();
+          const fromServer = data.next_quest_url;
+          nextQuestBtn.href = (typeof fromServer === 'string'
+              && (!base || fromServer.startsWith(`${base}/`)))
+            ? fromServer
+            : questUrlFor(data.next_quest_id, currentLang);
         }
         if (sidebarStatus) {
           sidebarStatus.textContent = `✅ ${questCompletedText}`;
@@ -612,7 +666,7 @@ function initQuestRunner() {
         if (feedbackBox) {
           feedbackBox.hidden = false;
           feedbackBox.className = 'runner-feedback-box error';
-          feedbackBox.innerHTML = `⚠️ <span>${data.message}</span>`;
+          feedbackBox.innerHTML = `⚠️ <span>${escapeHtml(data.message)}</span>`;
         }
         if (mascotSpeech) {
           mascotSpeech.textContent = data.mascot_response;

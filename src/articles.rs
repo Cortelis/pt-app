@@ -16,6 +16,22 @@ pub struct Article {
 /// The article for an exact (chapter, language) pair; falls back to the
 /// English edition when the requested language has no text of its own yet.
 pub fn find_article(chapter_id: &str, lang: &str) -> Option<&'static Article> {
+    // Chinese editions live in their own table; missing chapters fall back
+    // to English below.
+    if lang == "zh" {
+        if let Some(a) = crate::articles_zh::ZH_ARTICLES
+            .iter()
+            .find(|a| a.chapter_id == chapter_id)
+        {
+            return Some(a);
+        }
+    }
+    // Vietnamese editions live in their own table too.
+    if lang == "vi" {
+        if let Some(a) = crate::articles_vi::find_vi(chapter_id) {
+            return Some(a);
+        }
+    }
     ARTICLES
         .iter()
         .find(|a| a.chapter_id == chapter_id && a.lang == lang)
@@ -1686,7 +1702,7 @@ mod tests {
                 "article chapter {} unknown", a.chapter_id
             );
             assert!(
-                matches!(a.lang, "en" | "ru" | "ko"),
+                matches!(a.lang, "en" | "ru" | "ko" | "zh"),
                 "article lang {} unknown", a.lang
             );
             assert!(
@@ -1742,6 +1758,55 @@ mod tests {
                 chapter.title(&t),
                 "title mismatch for {} / {}", a.chapter_id, a.lang
             );
+        }
+    }
+
+    /// Vietnamese lives in its own table too; same coverage guarantees.
+    #[test]
+    fn vietnamese_editions_cover_every_chapter() {
+        for ch in crate::quests::CHAPTERS {
+            let art = crate::articles_vi::find_vi(ch.id)
+                .unwrap_or_else(|| panic!("{} misses the VI article", ch.id));
+            assert_eq!(art.lang, "vi", "{} has a wrong lang tag", ch.id);
+            let t = crate::i18n::get_translation("vi");
+            assert_eq!(art.title, ch.title(&t), "VI title mismatch for {}", ch.id);
+            assert!(
+                art.paragraphs.len() >= 25 && art.paragraphs.len() <= 50,
+                "{} vi has {} paragraphs (expected 25..=50)",
+                ch.id,
+                art.paragraphs.len()
+            );
+            for p in art.paragraphs {
+                assert!(!p.contains("{slot}"), "stray slot in {} vi", ch.id);
+            }
+        }
+    }
+
+    /// Chinese lives in its own table; it must cover every chapter, echo the
+    /// localized chapter title and stay within the 25..=50 paragraph budget.
+    #[test]
+    fn chinese_editions_cover_every_chapter() {
+        for ch in crate::quests::CHAPTERS {
+            let art = crate::articles_zh::ZH_ARTICLES
+                .iter()
+                .find(|a| a.chapter_id == ch.id)
+                .unwrap_or_else(|| panic!("{} misses the ZH article", ch.id));
+            assert_eq!(art.lang, "zh", "{} has a wrong lang tag", ch.id);
+            let t = crate::i18n::get_translation("zh");
+            assert_eq!(
+                art.title,
+                ch.title(&t),
+                "ZH title mismatch for {}", ch.id
+            );
+            assert!(
+                art.paragraphs.len() >= 25 && art.paragraphs.len() <= 50,
+                "{} zh has {} paragraphs (expected 25..=50)",
+                ch.id,
+                art.paragraphs.len()
+            );
+            for p in art.paragraphs {
+                assert!(!p.contains("{slot}"), "stray slot in {} zh", ch.id);
+            }
         }
     }
 }

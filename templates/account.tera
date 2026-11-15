@@ -3,7 +3,7 @@
 {% block title %}{{ translation.account_title }} · Ferris Garden{% endblock %}
 
 {% block head_extra %}
-<link rel="stylesheet" href="/static/css/account.css">
+<link rel="stylesheet" href="/static/css/account.css?v={{ version }}">
 {% endblock %}
 
 {% block content %}

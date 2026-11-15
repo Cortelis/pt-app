@@ -1,9 +1,9 @@
 {% extends "base.tera" %}
 
-{% block title %}{{ quest_title }} (#{{ quest.number }}) - Ferris Garden{% endblock %}
+{% block title %}{{ quest_title }} (#{{ quest.number }}) - {{ game.name }}{% endblock %}
 
 {% block head_extra %}
-<link rel="stylesheet" href="/static/css/quest_runner.css">
+<link rel="stylesheet" href="/static/css/quest_runner.css?v={{ version }}">
 {% endblock %}
 
 {% block content %}
@@ -11,9 +11,11 @@
 
   <!-- Breadcrumb Navigation -->
   <nav class="runner-breadcrumbs" aria-label="Breadcrumb">
-    <a href="/adventures?lang={{ lang }}" class="crumb-link">{{ translation.runner_back_to_map }}</a>
+    <a href="/adventures?lang={{ lang }}" class="crumb-link">{{ translation.games_badge }}</a>
     <span class="crumb-sep">/</span>
-    <a href="/adventures/{{ chapter_link }}?lang={{ lang }}" class="crumb-link">{{ chapter_title }}</a>
+    <a href="/{{ game.slug }}/adventures?lang={{ lang }}" class="crumb-link">{{ game.icon }} {{ game.name }}</a>
+    <span class="crumb-sep">/</span>
+    <a href="/{{ game.slug }}/adventures/{{ chapter_link }}?lang={{ lang }}" class="crumb-link">{{ chapter_title }}</a>
     <span class="crumb-sep">/</span>
     <span class="crumb-current">{{ quest_title }}</span>
   </nav>
@@ -37,7 +39,7 @@
           <p class="briefing-concept">{{ quest_concept }}</p>
         </div>
 
-        <!-- Mascot Companion Speech Bubble -->
+        <!-- Mascot Companion Speech Bubble (Ferris guides every language) -->
         <div class="runner-mascot-box">
           <div class="mascot-avatar">
             <!-- Ferris Cozy — kawaii semi-anime mascot; a wrong rune swaps in
@@ -59,10 +61,10 @@
       <section class="runner-editor-card">
         <div class="editor-top-bar">
           <div class="editor-file-tab">
-            <span class="file-icon">🦀</span>
-            <span class="file-name">main.rs</span>
+            <span class="file-icon">{{ game.icon }}</span>
+            <span class="file-name">{{ game.code_file }}</span>
           </div>
-          <span class="editor-edition-tag">Rust 2024</span>
+          <span class="editor-edition-tag">{{ game.edition }}</span>
         </div>
 
         <!-- Code lines with strict formatting and slots -->
@@ -120,8 +122,10 @@
           </button>
 
           {% if next_id %}
+            {#- The URL is assembled server-side (`next_href`) from the quest's
+                own game, so a Python quest can never be linked under /rust. -#}
             <a
-              href="/quest/{{ next_id }}?lang={{ lang }}"
+              href="{{ next_href }}"
               class="btn-next-quest"
               id="btn-next-quest"
               {% if not is_completed %}hidden{% endif %}
@@ -188,10 +192,10 @@
         </div>
         <div class="sidebar-links-row">
           {% if prev_id %}
-            <a href="/quest/{{ prev_id }}?lang={{ lang }}" class="side-nav-btn prev">{{ translation.nav_prev }}</a>
+            <a href="{{ prev_href }}" class="side-nav-btn prev">{{ translation.nav_prev }}</a>
           {% endif %}
           {% if next_id %}
-            <a href="/quest/{{ next_id }}?lang={{ lang }}" class="side-nav-btn next">{{ translation.nav_next }}</a>
+            <a href="{{ next_href }}" class="side-nav-btn next">{{ translation.nav_next }}</a>
           {% endif %}
         </div>
       </section>

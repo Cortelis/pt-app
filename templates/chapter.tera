@@ -1,9 +1,9 @@
 {% extends "base.tera" %}
 
-{% block title %}{{ chapter_title }} - Ferris Garden{% endblock %}
+{% block title %}{{ chapter_title }} - {{ game.name }}{% endblock %}
 
 {% block head_extra %}
-<link rel="stylesheet" href="/static/css/adventures.css">
+<link rel="stylesheet" href="/static/css/adventures.css?v={{ version }}">
 {% endblock %}
 
 {% block content %}
@@ -11,7 +11,9 @@
 
   <!-- Breadcrumb -->
   <nav class="chapter-breadcrumbs" aria-label="Breadcrumb">
-    <a href="/adventures?lang={{ lang }}" class="crumb-link">{{ translation.back_to_chapters }}</a>
+    <a href="/adventures?lang={{ lang }}" class="crumb-link">{{ translation.games_badge }}</a>
+    <span class="crumb-sep">/</span>
+    <a href="/{{ game.slug }}/adventures?lang={{ lang }}" class="crumb-link">{{ game.icon }} {{ game.name }}</a>
     <span class="crumb-sep">/</span>
     <span class="crumb-current">{{ chapter_title }}</span>
   </nav>
@@ -54,10 +56,10 @@
         <div class="quest-card-footer">
           {% if q.is_completed %}
             <span class="quest-status-badge completed">✅ {{ translation.quest_status_completed }}</span>
-            <a href="/quest/{{ q.id }}?lang={{ lang }}" class="btn-quest-action btn-review">🔍 {{ translation.btn_review_quest }}</a>
+            <a href="/{{ game.slug }}/quests/{{ q.id }}?lang={{ lang }}" class="btn-quest-action btn-review">🔍 {{ translation.btn_review_quest }}</a>
           {% elif q.is_unlocked %}
             <span class="quest-status-badge available">🔓 {{ translation.quest_status_available }}</span>
-            <a href="/quest/{{ q.id }}?lang={{ lang }}" class="btn-quest-action btn-play">⚡ {{ translation.btn_play_quest }}</a>
+            <a href="/{{ game.slug }}/quests/{{ q.id }}?lang={{ lang }}" class="btn-quest-action btn-play">⚡ {{ translation.btn_play_quest }}</a>
           {% else %}
             <span class="quest-status-badge locked">🔒 {{ translation.quest_status_locked }}</span>
             <button class="btn-quest-action btn-locked" disabled title="{{ translation.locked_tooltip }}">🔒 {{ translation.quest_status_locked }}</button>
@@ -71,7 +73,7 @@
   <!-- Deep-dive codex article (graceful "coming soon" when absent) -->
   <section class="chapter-article-teaser">
     {% if has_article %}
-      <a href="/codex/{{ chapter_id }}/article?lang={{ lang }}" class="btn-article-open">
+      <a href="/{{ game.slug }}/codex/{{ chapter_id }}/article?lang={{ lang }}" class="btn-article-open">
         📜 {{ translation.open_article }} &rarr;
       </a>
     {% else %}
@@ -82,17 +84,17 @@
   <!-- Chapter navigation: prev / all / next -->
   <nav class="chapter-nav-row" aria-label="Chapters">
     {% if prev_chapter %}
-      <a href="/adventures/{{ prev_chapter.id }}?lang={{ lang }}" class="chapter-nav-btn prev">
+      <a href="/{{ game.slug }}/adventures/{{ prev_chapter.id }}?lang={{ lang }}" class="chapter-nav-btn prev">
         {{ prev_chapter.icon }}{{ translation.prev_chapter }}
       </a>
     {% else %}
       <span></span>
     {% endif %}
-    <a href="/adventures?lang={{ lang }}" class="chapter-nav-btn home">
+    <a href="/{{ game.slug }}/adventures?lang={{ lang }}" class="chapter-nav-btn home">
       {{ translation.back_to_chapters }}
     </a>
     {% if next_chapter %}
-      <a href="/adventures/{{ next_chapter.id }}?lang={{ lang }}" class="chapter-nav-btn next">
+      <a href="/{{ game.slug }}/adventures/{{ next_chapter.id }}?lang={{ lang }}" class="chapter-nav-btn next">
         {{ translation.next_chapter }} {{ next_chapter.icon }}
       </a>
     {% else %}

@@ -1453,7 +1453,7 @@ dependencies = [
 
 [[package]]
 name = "programming-tutorial-app"
-version = "0.0.1"
+version = "0.3.0"
 dependencies = [
  "argon2",
  "axum",

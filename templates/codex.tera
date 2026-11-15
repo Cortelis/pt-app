@@ -1,33 +1,40 @@
 {% extends "base.tera" %}
 
-{% block title %}{{ translation.codex_title }}{% endblock %}
+{% block title %}{{ codex_heading }} - {{ game.name }}{% endblock %}
 
 {% block head_extra %}
-<link rel="stylesheet" href="/static/css/codex.css">
+<link rel="stylesheet" href="/static/css/codex.css?v={{ version }}">
 {% endblock %}
 
 {% block content %}
 <div class="codex-container">
 
+  <!-- Breadcrumb -->
+  <nav class="section-breadcrumbs" aria-label="Breadcrumb">
+    <a href="/codex?lang={{ lang }}" class="crumb-link">{{ translation.codex_hub_title }}</a>
+    <span class="crumb-sep">/</span>
+    <span class="crumb-current">{{ game.icon }} {{ game.name }}</span>
+  </nav>
+
   <!-- Hero Section -->
   <header class="codex-hero">
-    <div class="codex-badge">📖 {{ translation.codex_badge }}</div>
-    <h1 class="codex-title">{{ translation.codex_title }}</h1>
-    <p class="codex-subtitle">{{ translation.codex_subtitle }}</p>
+    <div class="codex-badge">📖 {{ game.icon }} {{ game.name }} &bull; {{ translation.codex_badge }}</div>
+    <h1 class="codex-title">{{ codex_heading }}</h1>
+    <p class="codex-subtitle">{{ codex_sub }}</p>
   </header>
 
-  <!-- Player Mastery Progress -->
+  <!-- Player Mastery Progress (this game only) -->
   <div class="codex-progress-bar-wrap">
     <div class="progress-info">
       <span class="progress-label">{{ translation.codex_entries_count }}</span>
-      <span class="progress-val">{{ user_stats.completed_count }} / {{ codex_total }}</span>
+      <span class="progress-val">{{ codex_done }} / {{ codex_total }}</span>
     </div>
     <div class="progress-track">
       <div class="progress-fill" style="width: {{ codex_percent }}%;"></div>
     </div>
   </div>
 
-  <!-- Sections grid: 11 chapters of the Rust world -->
+  <!-- Sections grid: every chapter of this world -->
   <div class="codex-sections-grid">
     {% for ch in chapters %}
     <article class="codex-section-card {% if ch.completed_all %}mastered{% endif %}">
@@ -47,14 +54,19 @@
       </div>
 
       <div class="codex-card-links">
-        <a class="quest-btn-link" href="/adventures/{{ ch.id }}?lang={{ lang }}">🗂️ {{ translation.open_section }} &rarr;</a>
+        <a class="quest-btn-link" href="/{{ game.slug }}/adventures/{{ ch.id }}?lang={{ lang }}">🗂️ {{ translation.open_section }} &rarr;</a>
         {% if ch.has_article %}
-        <a class="quest-btn-link article-link" href="/codex/{{ ch.id }}/article?lang={{ lang }}">📜 {{ translation.open_article }}</a>
+        <a class="quest-btn-link article-link" href="/{{ game.slug }}/codex/{{ ch.id }}/article?lang={{ lang }}">📜 {{ translation.open_article }}</a>
         {% endif %}
       </div>
     </article>
     {% endfor %}
   </div>
+
+  <nav class="chapter-nav-row" aria-label="Codex navigation">
+    <a href="/{{ game.slug }}/adventures?lang={{ lang }}" class="chapter-nav-btn home">🗺️ {{ game.name }} &bull; {{ translation.nav_adventures }}</a>
+    <a href="/codex?lang={{ lang }}" class="chapter-nav-btn next">{{ translation.codex_hub_title }} &rarr;</a>
+  </nav>
 
 </div>
 {% endblock %}

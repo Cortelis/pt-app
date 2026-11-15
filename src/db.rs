@@ -311,7 +311,9 @@ pub async fn record_quest_completion(
     quest_id: &str,
     xp_to_award: i64,
 ) -> Result<(bool, i64), sqlx::Error> {
-    // Check if already completed by this session or user account
+    // Fast path: nothing to do if the quest is already solved. This is only an
+    // optimisation — the UNIQUE(session_id, quest_id) index below is what
+    // actually makes double submission impossible.
     let current_stats = get_user_stats(pool, session_id).await?;
     if current_stats.completed_quest_ids.iter().any(|q| q == quest_id) {
         return Ok((true, current_stats.xp));
@@ -320,15 +322,27 @@ pub async fn record_quest_completion(
     let now = Utc::now().to_rfc3339();
     let mut tx = pool.begin().await?;
 
-    sqlx::query(
-        "INSERT INTO quest_completions (session_id, quest_id, xp_awarded, completed_at) VALUES (?, ?, ?, ?)",
+    // `INSERT OR IGNORE` + `rows_affected` closes the check-then-insert race:
+    // two concurrent submissions of the same quest used to both pass the check
+    // above, and the loser hit the UNIQUE index — surfacing as a DB error that
+    // the handlers turned into a bogus "XP awarded" response.
+    let inserted = sqlx::query(
+        "INSERT OR IGNORE INTO quest_completions (session_id, quest_id, xp_awarded, completed_at) VALUES (?, ?, ?, ?)",
     )
     .bind(session_id)
     .bind(quest_id)
     .bind(xp_to_award)
     .bind(&now)
     .execute(&mut *tx)
-    .await?;
+    .await?
+    .rows_affected();
+
+    if inserted == 0 {
+        // Another request won the race; it already paid out the XP.
+        tx.rollback().await.ok();
+        let updated_stats = get_user_stats(pool, session_id).await?;
+        return Ok((true, updated_stats.xp));
+    }
 
     sqlx::query(
         "UPDATE user_stats SET xp = xp + ?, completed_count = completed_count + 1 WHERE session_id = ?",
@@ -401,8 +415,12 @@ pub async fn sync_and_award_achievements(
                 .all(|&ch_id| {
                     crate::quests::chapter_quests(ch_id).iter().all(|q| has_q(q.id))
                 }),
-            // grand_architect: 50 completed quests in total.
-            "grand_architect" => stats.completed_count >= 50,
+            // grand_architect: 50 solved quests **of the Memory Garden** (Rust).
+            // The badge text says "of the Memory Garden", so counting quests
+            // from Python / Node / Go here used to unlock it by proxy.
+            "grand_architect" => {
+                stats.completed_quest_ids.iter().filter(|q| q.starts_with("rust-")).count() >= 50
+            }
             "century_spark" => stats.xp >= 1000,
             "high_paragon" => stats.xp >= 2500,
             "codex_scholar" => has_visited_codex,

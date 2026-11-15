@@ -1,0 +1,99 @@
+{% extends "base.tera" %}
+
+{% block title %}{{ translation.games_title }}{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="/static/css/adventures.css?v={{ version }}">
+<link rel="stylesheet" href="/static/css/catalog.css?v={{ version }}">
+{% endblock %}
+
+{% block content %}
+<div class="adventures-container">
+
+  <!-- Hero: the game library -->
+  <header class="adventures-hero">
+    <div class="adventures-badge">🗺️ {{ translation.games_badge }}</div>
+    <h1 class="adventures-title">{{ translation.games_title }}</h1>
+    <p class="adventures-subtitle">{{ translation.games_subtitle }}</p>
+
+    <div class="stats-overview-bar">
+      <div class="stat-card">
+        <span class="stat-icon">🎮</span>
+        <div class="stat-info">
+          <span class="stat-value">{{ playable_count }}</span>
+          <span class="stat-label">{{ translation.games_stat_games }}</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <span class="stat-icon">🧩</span>
+        <div class="stat-info">
+          <span class="stat-value">{{ total_quests_num }}</span>
+          <span class="stat-label">{{ translation.games_stat_quests }}</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <span class="stat-icon">📚</span>
+        <div class="stat-info">
+          <span class="stat-value">{{ total_chapters_num }}</span>
+          <span class="stat-label">{{ translation.games_stat_chapters }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="chapter-mascot">
+      <svg class="fg-svg" width="46" height="39" viewBox="0 0 200 170" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ferris">{% include "partials/fg_cozy.tera" %}</svg>
+      <p class="chapter-mascot-speech">{{ translation.games_mascot }}</p>
+    </div>
+  </header>
+
+  <!-- One card per language world -->
+  <section class="realm-section active-realm">
+    <div class="games-grid">
+      {% for g in games %}
+      <article class="game-card {% if g.available %}live{% else %}planned{% endif %}">
+        <div class="game-card-top">
+          <span class="game-icon">{{ g.icon }}</span>
+          <span class="game-status {{ g.status }}">{{ g.status_label }}</span>
+        </div>
+
+        <h3 class="game-title">{{ g.title }}</h3>
+        <p class="game-desc">{{ g.desc }}</p>
+
+        <div class="game-meta-row">
+          <span class="game-code">{{ g.code_file }}</span>
+          {% if g.available %}
+          <span class="game-counts">
+            {{ g.chapters }} {{ translation.games_stat_chapters }} &middot;
+            {{ g.quests }} {{ translation.total_quests }} &middot;
+            {{ g.articles }} {{ translation.codex_hub_articles }}
+          </span>
+          {% else %}
+          <span class="game-counts">{{ translation.games_soon }}</span>
+          {% endif %}
+        </div>
+
+        {% if g.available %}
+        <div class="chapter-card-progress">
+          <span class="chapter-progress-label">{{ translation.games_progress_label }}</span>
+          <span class="chapter-progress-val">{{ g.completed }} / {{ g.quests }}</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" style="width: {{ g.percent }}%;"></div>
+        </div>
+
+        <div class="game-links">
+          <a href="{{ g.href }}?lang={{ lang }}" class="game-cta">▶ {{ translation.games_play }}</a>
+          <a href="/{{ g.slug }}/codex?lang={{ lang }}" class="game-cta ghost">📖 {{ translation.games_codex_link }}</a>
+        </div>
+        {% else %}
+        <div class="game-cta disabled">🔒 {{ translation.games_soon }}</div>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+</div>
+{% endblock %}

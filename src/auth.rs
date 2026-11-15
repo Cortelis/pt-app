@@ -96,6 +96,10 @@ mod tests {
     use super::*;
     #[test]
     fn test_generate_confirmation_code() {
-        println!("{}", env::var("BREVO_SENDER_EMAIL").unwrap());
+        // Manual smoke print: only meaningful when the sender address is
+        // configured, so a missing env var must not fail the suite.
+        if let Ok(email) = env::var("BREVO_SENDER_EMAIL") {
+            println!("{email}");
+        }
     }
 }
