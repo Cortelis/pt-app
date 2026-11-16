@@ -65,6 +65,17 @@ pub async fn apply_auth_migrations(pool: &SqlitePool) -> Result<(), sqlx::Error>
             .await?;
     }
 
+    // Two "account existence" badges (consecrated_traveler, garden_founder)
+    // were removed: they rewarded having an account rather than playing, and
+    // after a progress reset they could never be earned again. Drop any rows
+    // a previous version wrote.
+    sqlx::query(
+        "DELETE FROM user_achievements
+         WHERE achievement_id IN ('consecrated_traveler', 'garden_founder')",
+    )
+    .execute(pool)
+    .await?;
+
     // ---- OAuth era removal ------------------------------------------------
     // Google sign-in is gone for good. It left an `oauth_states` table and a
     // nullable `google_sub` column behind; both are dead weight now. Worse,
@@ -539,4 +550,347 @@ pub async fn sign_out_other_sessions(
     user_id: i64,
 ) -> Result<u64, sqlx::Error> {
     revoke_other_sessions(pool, user_id, current_session_id).await
+}
+
+// ---------------------------------------------------------------------------
+// Destructive account operations (cabinet "danger zone")
+// ---------------------------------------------------------------------------
+
+/// Wipe every trace of an account's progress, permanently.
+///
+/// Progress is aggregated across *all* sessions linked to the user, so the
+/// wipe has to cover all of them: quest completions, per-session stats and
+/// achievements (both the `user:{id}` bucket and any legacy `session:{sid}`
+/// rows a session collected before it was linked). The account itself, its
+/// e-mail, password and sessions survive — the player simply starts the
+/// garden over on the next request.
+pub async fn reset_user_progress(pool: &SqlitePool, user_id: i64) -> Result<(), sqlx::Error> {
+    let identifier = format!("user:{user_id}");
+    let mut tx = pool.begin().await?;
+
+    sqlx::query(
+        "DELETE FROM quest_completions
+         WHERE session_id IN (SELECT session_id FROM user_sessions WHERE user_id = ?)",
+    )
+    .bind(user_id)
+    .execute(&mut *tx)
+    .await?;
+
+    sqlx::query(
+        "DELETE FROM user_stats
+         WHERE session_id IN (SELECT session_id FROM user_sessions WHERE user_id = ?)",
+    )
+    .bind(user_id)
+    .execute(&mut *tx)
+    .await?;
+
+    sqlx::query(
+        "DELETE FROM user_achievements
+         WHERE user_identifier = ?
+            OR user_identifier IN (
+                SELECT 'session:' || session_id FROM user_sessions WHERE user_id = ?
+            )",
+    )
+    .bind(&identifier)
+    .bind(user_id)
+    .execute(&mut *tx)
+    .await?;
+
+    tx.commit().await?;
+    Ok(())
+}
+
+/// Delete an account and everything attached to it, permanently.
+///
+/// Removes quest completions and stats of every session, the sessions
+/// themselves, achievements, pending confirmation codes for the address and
+/// finally the `users` row. The e-mail becomes free immediately, so the same
+/// person may register again — the usual registration rate limits still
+/// apply. Returns the number of sessions that were removed.
+pub async fn purge_user(
+    pool: &SqlitePool,
+    user_id: i64,
+    email: &str,
+) -> Result<u64, sqlx::Error> {
+    let identifier = format!("user:{user_id}");
+    let mut tx = pool.begin().await?;
+
+    sqlx::query(
+        "DELETE FROM quest_completions
+         WHERE session_id IN (SELECT session_id FROM user_sessions WHERE user_id = ?)",
+    )
+    .bind(user_id)
+    .execute(&mut *tx)
+    .await?;
+
+    sqlx::query(
+        "DELETE FROM user_stats
+         WHERE session_id IN (SELECT session_id FROM user_sessions WHERE user_id = ?)",
+    )
+    .bind(user_id)
+    .execute(&mut *tx)
+    .await?;
+
+    sqlx::query(
+        "DELETE FROM user_achievements
+         WHERE user_identifier = ?
+            OR user_identifier IN (
+                SELECT 'session:' || session_id FROM user_sessions WHERE user_id = ?
+            )",
+    )
+    .bind(&identifier)
+    .bind(user_id)
+    .execute(&mut *tx)
+    .await?;
+
+    let removed_sessions = sqlx::query("DELETE FROM user_sessions WHERE user_id = ?")
+        .bind(user_id)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+
+    // Pending codes for this address (register / recovery / email_change).
+    sqlx::query("DELETE FROM email_confirmations WHERE email = ?")
+        .bind(email)
+        .execute(&mut *tx)
+        .await?;
+
+    sqlx::query("DELETE FROM users WHERE id = ?")
+        .bind(user_id)
+        .execute(&mut *tx)
+        .await?;
+
+    tx.commit().await?;
+    Ok(removed_sessions)
+}
+
+// ---------------------------------------------------------------------------
+// Progress export (JSON keepsake — export only, no import)
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Serialize)]
+pub struct ExportQuest {
+    pub id: String,
+    pub xp: i64,
+    pub completed_at: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ExportAchievement {
+    pub id: String,
+    pub unlocked_at: String,
+}
+
+/// A self-contained snapshot of everything the player earned.
+#[derive(Debug, Serialize)]
+pub struct ProgressExport {
+    /// Version tag so a future reader (human or tool) knows the shape.
+    pub format: &'static str,
+    pub exported_at: String,
+    pub nickname: Option<String>,
+    /// Quest XP + achievement bonuses, i.e. what the header shows.
+    pub xp: i64,
+    pub quest_xp: i64,
+    pub achievement_bonus: i64,
+    pub completed_count: usize,
+    pub achievements_count: usize,
+    pub quests: Vec<ExportQuest>,
+    pub achievements: Vec<ExportAchievement>,
+}
+
+/// Build the JSON keepsake for an account.
+///
+/// XP is deduplicated per quest (a quest completed in several sessions is
+/// paid once, with the highest reward), achievements come from both the
+/// `user:{id}` bucket and any legacy `session:{sid}` rows, and the totals
+/// match what the cabinet header shows.
+pub async fn export_progress(
+    pool: &SqlitePool,
+    user_id: i64,
+    nickname: Option<&str>,
+) -> Result<ProgressExport, sqlx::Error> {
+    let quest_rows = sqlx::query(
+        "SELECT quest_id,
+                MAX(xp_awarded) AS xp,
+                MAX(completed_at) AS at
+         FROM quest_completions
+         WHERE session_id IN (SELECT session_id FROM user_sessions WHERE user_id = ?)
+         GROUP BY quest_id
+         ORDER BY at ASC",
+    )
+    .bind(user_id)
+    .fetch_all(pool)
+    .await?;
+
+    let mut quests = Vec::with_capacity(quest_rows.len());
+    let mut quest_xp = 0i64;
+    for r in quest_rows {
+        let id: String = r.try_get("quest_id")?;
+        let xp: i64 = r.try_get("xp").unwrap_or(0);
+        let at: String = r.try_get("at").unwrap_or_default();
+        quest_xp += xp;
+        quests.push(ExportQuest { id, xp, completed_at: at });
+    }
+
+    let identifier = format!("user:{user_id}");
+    let ach_rows = sqlx::query(
+        "SELECT achievement_id, MIN(unlocked_at) AS at
+         FROM user_achievements
+         WHERE user_identifier = ?
+            OR user_identifier IN (
+                SELECT 'session:' || session_id FROM user_sessions WHERE user_id = ?
+            )
+         GROUP BY achievement_id
+         ORDER BY at ASC",
+    )
+    .bind(&identifier)
+    .bind(user_id)
+    .fetch_all(pool)
+    .await?;
+
+    let mut achievements = Vec::with_capacity(ach_rows.len());
+    let mut achievement_bonus = 0i64;
+    for r in ach_rows {
+        let id: String = r.try_get("achievement_id")?;
+        let at: String = r.try_get("at").unwrap_or_default();
+        if let Some(ach) = crate::achievements::find_achievement(&id) {
+            achievement_bonus += ach.xp_bonus;
+        }
+        achievements.push(ExportAchievement { id, unlocked_at: at });
+    }
+
+    Ok(ProgressExport {
+        format: "ferris-garden/progress@1",
+        exported_at: Utc::now().to_rfc3339(),
+        nickname: nickname.map(|s| s.to_string()),
+        xp: quest_xp + achievement_bonus,
+        quest_xp,
+        achievement_bonus,
+        completed_count: quests.len(),
+        achievements_count: achievements.len(),
+        quests,
+        achievements,
+    })
+}
+
+#[cfg(test)]
+mod danger_zone_tests {
+    use super::*;
+
+    async fn count(pool: &SqlitePool, table: &str) -> i64 {
+        let sql = format!("SELECT COUNT(*) AS n FROM {table}");
+        sqlx::query(&sql)
+            .fetch_one(pool)
+            .await
+            .expect("count")
+            .try_get::<i64, _>("n")
+            .expect("n")
+    }
+
+    #[tokio::test]
+    async fn reset_wipes_progress_but_keeps_the_account() {
+        let pool = crate::db::init_db("sqlite::memory:").await.expect("db");
+        apply_auth_migrations(&pool).await.expect("auth migrations");
+        let uid = create_verified_user(&pool, "reset@example.com", "hash", Some("Reset"))
+            .await
+            .expect("user");
+        let (sid, _) = crate::db::get_or_create_session(&pool, None).await.expect("session");
+        link_session_to_user(&pool, &sid, uid).await.expect("link");
+
+        sqlx::query("INSERT INTO quest_completions (session_id, quest_id, xp_awarded, completed_at) VALUES (?,?,?,?)")
+            .bind(&sid).bind("rust-01-mutability").bind(25).bind("now")
+            .execute(&pool).await.unwrap();
+        sqlx::query("UPDATE user_stats SET xp = ?, completed_count = ? WHERE session_id = ?")
+            .bind(25).bind(1).bind(&sid)
+            .execute(&pool).await.unwrap();
+        sqlx::query("INSERT INTO user_achievements (user_identifier, achievement_id, unlocked_at, notified) VALUES (?,?,?,0)")
+            .bind(format!("user:{uid}")).bind("first_spark").bind("now")
+            .execute(&pool).await.unwrap();
+
+        reset_user_progress(&pool, uid).await.expect("reset");
+
+        assert_eq!(count(&pool, "quest_completions").await, 0);
+        assert_eq!(count(&pool, "user_stats").await, 0);
+        assert_eq!(count(&pool, "user_achievements").await, 0);
+        // The account and its session survive, with zeroed stats.
+        assert!(find_user_by_email(&pool, "reset@example.com").await.unwrap().is_some());
+        assert!(get_session_user(&pool, &sid).await.unwrap().is_some());
+        let stats = crate::db::get_user_stats(&pool, &sid).await.expect("stats");
+        assert_eq!(stats.xp, 0);
+        assert_eq!(stats.completed_count, 0);
+    }
+
+    #[tokio::test]
+    async fn export_contains_quests_achievements_and_matching_totals() {
+        let pool = crate::db::init_db("sqlite::memory:").await.expect("db");
+        apply_auth_migrations(&pool).await.expect("auth migrations");
+        let uid = create_verified_user(&pool, "export@example.com", "hash", Some("Export"))
+            .await
+            .expect("user");
+        let (sid, _) = crate::db::get_or_create_session(&pool, None).await.expect("session");
+        link_session_to_user(&pool, &sid, uid).await.expect("link");
+
+        for (qid, xp, at) in [
+            ("rust-01-mutability", 25, "2026-11-10T10:00:00Z"),
+            ("rust-02-shadowing", 25, "2026-11-10T10:05:00Z"),
+        ] {
+            sqlx::query("INSERT INTO quest_completions (session_id, quest_id, xp_awarded, completed_at) VALUES (?,?,?,?)")
+                .bind(&sid).bind(qid).bind(xp).bind(at)
+                .execute(&pool).await.unwrap();
+        }
+        sqlx::query("INSERT INTO user_achievements (user_identifier, achievement_id, unlocked_at, notified) VALUES (?,?,?,0)")
+            .bind(format!("user:{uid}")).bind("first_spark").bind("2026-11-10T10:00:00Z")
+            .execute(&pool).await.unwrap();
+
+        let export = export_progress(&pool, uid, Some("Export")).await.expect("export");
+        assert_eq!(export.format, "ferris-garden/progress@1");
+        assert_eq!(export.nickname.as_deref(), Some("Export"));
+        assert_eq!(export.completed_count, 2);
+        assert_eq!(export.achievements_count, 1);
+        assert_eq!(export.quest_xp, 50);
+        let bonus = crate::achievements::find_achievement("first_spark")
+            .map(|a| a.xp_bonus)
+            .unwrap_or(0);
+        assert_eq!(export.achievement_bonus, bonus);
+        assert_eq!(export.xp, 50 + bonus);
+        assert_eq!(export.quests[0].id, "rust-01-mutability");
+        assert_eq!(export.achievements[0].id, "first_spark");
+    }
+
+    #[tokio::test]
+    async fn purge_removes_the_account_and_frees_the_email() {
+        let pool = crate::db::init_db("sqlite::memory:").await.expect("db");
+        apply_auth_migrations(&pool).await.expect("auth migrations");
+        let uid = create_verified_user(&pool, "bye@example.com", "hash", Some("Bye"))
+            .await
+            .expect("user");
+        let (sid, _) = crate::db::get_or_create_session(&pool, None).await.expect("session");
+        link_session_to_user(&pool, &sid, uid).await.expect("link");
+
+        sqlx::query("INSERT INTO quest_completions (session_id, quest_id, xp_awarded, completed_at) VALUES (?,?,?,?)")
+            .bind(&sid).bind("rust-01-mutability").bind(25).bind("now")
+            .execute(&pool).await.unwrap();
+        sqlx::query("INSERT INTO user_achievements (user_identifier, achievement_id, unlocked_at, notified) VALUES (?,?,?,0)")
+            .bind(format!("user:{uid}")).bind("first_spark").bind("now")
+            .execute(&pool).await.unwrap();
+        sqlx::query("INSERT INTO email_confirmations (email, code, purpose, expires_at, used) VALUES (?,?,?,?,0)")
+            .bind("bye@example.com").bind("123456").bind("recovery").bind("later")
+            .execute(&pool).await.unwrap();
+
+        let removed = purge_user(&pool, uid, "bye@example.com").await.expect("purge");
+        assert_eq!(removed, 1);
+
+        assert!(find_user_by_email(&pool, "bye@example.com").await.unwrap().is_none());
+        assert!(get_session_user(&pool, &sid).await.unwrap().is_none());
+        assert_eq!(count(&pool, "user_sessions").await, 0);
+        assert_eq!(count(&pool, "quest_completions").await, 0);
+        assert_eq!(count(&pool, "user_achievements").await, 0);
+        assert_eq!(count(&pool, "email_confirmations").await, 0);
+
+        // The address is free again: a brand-new account can claim it.
+        let again = create_verified_user(&pool, "bye@example.com", "hash2", Some("Again"))
+            .await
+            .expect("re-register");
+        assert_ne!(again, uid);
+    }
 }

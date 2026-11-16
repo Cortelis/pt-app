@@ -1302,6 +1302,78 @@ function initAccountUI() {
       btnOthers.disabled = false;
     }
   });
+
+  // --- Danger zone: reset progress / delete account --------------
+  const btnReset = document.getElementById('btn-reset-progress');
+  const resetStatus = document.getElementById('reset-status');
+  const formDelete = document.getElementById('form-delete-account');
+  const deleteStatus = document.getElementById('delete-status');
+
+  btnReset?.addEventListener('click', async () => {
+    clearStatus(resetStatus);
+    const question = document.body.dataset.tResetConfirm
+      || 'Reset ALL progress of this account?';
+    if (!window.confirm(question)) return;
+
+    btnReset.disabled = true;
+    try {
+      const resp = await fetch('/api/auth/account/reset-progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+      const data = await resp.json();
+      if (data.ok) {
+        setStatus(resetStatus, document.body.dataset.tResetDone || 'Progress wiped.', 'ok');
+        // Reload so the header XP counter and the cabinet show zeroes.
+        setTimeout(() => window.location.reload(), 1400);
+      } else {
+        setStatus(resetStatus, data.error || 'Failed to reset progress.', 'err');
+        btnReset.disabled = false;
+      }
+    } catch {
+      setStatus(resetStatus, 'Network error. Please try again.', 'err');
+      btnReset.disabled = false;
+    }
+  });
+
+  formDelete?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearStatus(deleteStatus);
+
+    const password = document.getElementById('input-delete-password')?.value.trim() || '';
+    if (!password) {
+      setStatus(deleteStatus, 'Enter your password to delete the account.', 'err');
+      return;
+    }
+
+    const question = document.body.dataset.tDeleteConfirm
+      || 'Delete this account forever?';
+    if (!window.confirm(question)) return;
+
+    const btn = formDelete.querySelector('[type="submit"]');
+    btn.disabled = true;
+    try {
+      const resp = await fetch('/api/auth/account/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
+      });
+      const data = await resp.json();
+      if (data.ok) {
+        setStatus(deleteStatus, document.body.dataset.tDeleteDone || 'Account deleted.', 'ok');
+        // The server already planted a fresh guest session; go home.
+        const lang = document.body.dataset.lang || 'en';
+        setTimeout(() => { window.location.href = `/?lang=${lang}`; }, 1600);
+      } else {
+        setStatus(deleteStatus, data.error || 'Failed to delete the account.', 'err');
+        btn.disabled = false;
+      }
+    } catch {
+      setStatus(deleteStatus, 'Network error. Please try again.', 'err');
+      btn.disabled = false;
+    }
+  });
 }
 
 /* -------------------------------------------------------------

@@ -26,6 +26,12 @@ pub fn find_article(chapter_id: &str, lang: &str) -> Option<&'static Article> {
             return Some(a);
         }
     }
+    // Japanese editions live in their own table too.
+    if lang == "ja" {
+        if let Some(a) = crate::articles_ja::find_ja(chapter_id) {
+            return Some(a);
+        }
+    }
     // Vietnamese editions live in their own table too.
     if lang == "vi" {
         if let Some(a) = crate::articles_vi::find_vi(chapter_id) {
@@ -1691,6 +1697,29 @@ let fresh = toast.replace(\"old\", \"new\");  // \"new spell\" (새 String)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The Japanese table must cover every Rust chapter, one article each,
+    /// with real prose (not copied English) and no leaked `{slot}` markers.
+    #[test]
+    fn japanese_articles_cover_every_chapter() {
+        assert_eq!(crate::articles_ja::JA_ARTICLES.len(), crate::quests::CHAPTERS.len());
+        let is_ja = |s: &str| {
+            s.chars().any(|c| {
+                ('\u{3040}'..='\u{30FF}').contains(&c) || ('\u{4E00}'..='\u{9FFF}').contains(&c)
+            })
+        };
+        for ch in crate::quests::CHAPTERS {
+            let a = crate::articles_ja::find_ja(ch.id)
+                .unwrap_or_else(|| panic!("no ja article for chapter {}", ch.id));
+            assert_eq!(a.lang, "ja");
+            assert!(!a.title.is_empty());
+            assert!(is_ja(a.title), "ja title for {} is not Japanese", ch.id);
+            assert!(a.paragraphs.iter().any(|p| is_ja(p)), "no Japanese prose in {}", ch.id);
+            for p in a.paragraphs {
+                assert!(!p.contains("{slot}"), "{} leaks a slot marker", ch.id);
+            }
+        }
+    }
 
     /// Every entry targets a real chapter and a known language, carries a
     /// title and non-empty paragraphs, and leaks no `{slot}` markers.

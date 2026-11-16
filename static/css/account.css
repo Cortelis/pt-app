@@ -183,3 +183,75 @@
 @media (prefers-reduced-motion: reduce) {
   .account-card, .account-status { animation: none; }
 }
+
+/* --- Danger zone (irreversible operations) ---------------------------- */
+.account-card-danger {
+  grid-column: 1 / -1;
+  border-color: rgba(248, 113, 113, 0.45);
+  background:
+    linear-gradient(180deg, rgba(248, 113, 113, 0.08), transparent 60%),
+    var(--bg-surface);
+}
+
+.danger-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--border-color);
+}
+
+.danger-block:first-of-type {
+  padding-top: 0;
+  border-top: none;
+}
+
+.danger-block-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.8rem 1.2rem;
+  border-radius: var(--radius-full);
+  border: 1.5px solid rgba(248, 113, 113, 0.55);
+  background: rgba(248, 113, 113, 0.12);
+  color: #f87171;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: transform var(--transition-fast), background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.btn-danger:hover {
+  background: rgba(248, 113, 113, 0.2);
+  border-color: #f87171;
+  transform: translateY(-1px);
+}
+
+.btn-danger:disabled {
+  opacity: 0.6;
+  cursor: wait;
+  transform: none;
+}
+
+/* --- Progress archive (export-only keepsake) -------------------------- */
+.account-card-export {
+  grid-column: 1 / -1;
+  border-color: var(--border-color);
+}
+
+/* The archive action is an <a download>, not a <button>: anchors do not
+   centre their label by default, so make it behave like the other CTAs. */
+.account-card-export a.btn-full {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}

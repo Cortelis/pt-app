@@ -437,7 +437,6 @@ pub async fn sync_and_award_achievements(
             "century_spark" => stats.xp >= 1000,
             "high_paragon" => stats.xp >= 2500,
             "codex_scholar" => has_visited_codex,
-            "consecrated_traveler" => stats.user_email.is_some(),
             _ => false,
         };
 
@@ -463,29 +462,6 @@ pub async fn sync_and_award_achievements(
     }
 
     Ok(newly_awarded)
-}
-
-/// Explicitly award one achievement to a user identifier
-/// (`user:{uid}` / `session:{sid}`) — used for `garden_founder`, which is
-/// granted at the exact moment an account is created (verify-email success),
-/// not by the periodic eligibility engine.
-/// Returns `true` when the row was newly inserted.
-pub async fn award_achievement_for_identifier(
-    pool: &SqlitePool,
-    user_identifier: &str,
-    achievement_id: &str,
-) -> Result<bool, sqlx::Error> {
-    let now = Utc::now().to_rfc3339();
-    let res = sqlx::query(
-        "INSERT OR IGNORE INTO user_achievements (user_identifier, achievement_id, unlocked_at, notified)
-         VALUES (?, ?, ?, 0)",
-    )
-    .bind(user_identifier)
-    .bind(achievement_id)
-    .bind(&now)
-    .execute(pool)
-    .await?;
-    Ok(res.rows_affected() > 0)
 }
 
 /// Retrieve any achievements that have been unlocked but not yet notified to the client.

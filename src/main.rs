@@ -15,6 +15,7 @@ use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 mod achievements;
 mod articles;
 mod articles_vi;
+mod articles_ja;
 mod articles_zh;
 mod auth;
 mod auth_routes;
@@ -25,6 +26,7 @@ mod error_pages;
 mod games;
 mod golang;
 mod i18n;
+mod i18n_ja;
 mod i18n_vi;
 mod i18n_zh;
 mod loc;
@@ -36,7 +38,8 @@ mod state;
 
 use auth_routes::{
     account_email_confirm_handler, account_email_request_handler, account_handler,
-    account_nickname_handler, account_password_handler, account_signout_others_handler,
+    account_delete_handler, account_export_handler, account_nickname_handler, account_password_handler,
+    account_reset_progress_handler, account_signout_others_handler,
     login_handler, logout_handler, recovery_confirm_handler, recovery_page_handler,
     recovery_request_handler, register_handler, verify_email_handler,
 };
@@ -290,6 +293,9 @@ async fn main() -> Result<(), Box<dyn Error>> {
         .route("/api/auth/account/email-confirm", routing::post(account_email_confirm_handler))
         .route("/api/auth/account/password", routing::post(account_password_handler))
         .route("/api/auth/account/signout-others", routing::post(account_signout_others_handler))
+        .route("/api/auth/account/export", routing::get(account_export_handler))
+        .route("/api/auth/account/reset-progress", routing::post(account_reset_progress_handler))
+        .route("/api/auth/account/delete", routing::post(account_delete_handler))
         .nest_service("/static", ServeDir::new("static"))
         .fallback(error_pages::not_found_handler)
         .with_state(state)

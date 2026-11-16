@@ -806,6 +806,13 @@
     font-weight: 600;
     color: var(--text-secondary);
   }
+
+  /* Japanese device names are longer than the card is wide: keep them on one
+     line and trim the size a touch instead of breaking mid-word. */
+  :lang(ja) .device-label {
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
 }
 
 @keyframes device-bob {
@@ -907,6 +914,7 @@
   .lb-ko { color: #f472b6; border-color: rgba(244, 114, 182, 0.45); animation-delay: -2.2s; }
   .lb-zh { color: #fbbf24; border-color: rgba(251, 191, 36, 0.45); animation-delay: -0.6s; }
   .lb-vi { color: #34d399; border-color: rgba(52, 211, 153, 0.45); animation-delay: -1.7s; }
+  .lb-ja { color: #f87171; border-color: rgba(248, 113, 113, 0.45); animation-delay: -2.6s; }
 
   .langs-text { min-width: 220px; flex: 1; }
   .langs-title { font-size: 1.02rem; font-weight: 700; margin-bottom: 0.25rem; }

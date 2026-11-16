@@ -119,6 +119,48 @@
       <div class="account-status" id="sessions-status" hidden></div>
     </section>
 
+    <!-- ============================================================
+         CARD 5 — Archive: a JSON keepsake. Export only, no import.
+         ============================================================ -->
+    <section class="account-card account-card-export">
+      <h2 class="account-card-title">📦 {{ translation.account_export_title }}</h2>
+      <p class="account-info-text">{{ translation.account_export_desc }}</p>
+      <a class="btn-auth-primary btn-full" href="/api/auth/account/export" download>
+        {{ translation.account_export_button }}
+      </a>
+    </section>
+
+    <!-- ============================================================
+         CARD 6 — Danger zone: irreversible operations. Reset keeps the
+         account; delete frees the e-mail for a fresh signup.
+         ============================================================ -->
+    <section class="account-card account-card-danger">
+      <h2 class="account-card-title">⚠️ {{ translation.account_danger_title }}</h2>
+      <p class="account-note">{{ translation.account_danger_desc }}</p>
+
+      <div class="danger-block">
+        <h3 class="danger-block-title">{{ translation.account_reset_title }}</h3>
+        <p class="account-info-text">{{ translation.account_reset_desc }}</p>
+        <div class="account-status" id="reset-status" hidden></div>
+        <button type="button" class="btn-danger btn-full" id="btn-reset-progress">
+          {{ translation.account_reset_button }}
+        </button>
+      </div>
+
+      <div class="danger-block">
+        <h3 class="danger-block-title">{{ translation.account_delete_title }}</h3>
+        <p class="account-info-text">{{ translation.account_delete_desc }}</p>
+        <form class="account-form" id="form-delete-account" novalidate>
+          <label class="account-label">
+            {{ translation.account_delete_password }}
+            <input type="password" class="input-field" id="input-delete-password" autocomplete="current-password">
+          </label>
+          <div class="account-status" id="delete-status" hidden></div>
+          <button type="submit" class="btn-danger btn-full">{{ translation.account_delete_button }}</button>
+        </form>
+      </div>
+    </section>
+
   </div>
 </div>
 {% endblock %}

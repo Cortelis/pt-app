@@ -302,12 +302,6 @@ pub async fn verify_email_handler(
         }
     };
 
-    // 🏡 Garden Founder — granted at the exact moment the account is planted.
-    let ident = format!("user:{user_id}");
-    if let Err(e) = db::award_achievement_for_identifier(&state.db, &ident, "garden_founder").await {
-        tracing::error!("award garden_founder error: {e}");
-    }
-
     // STRICT SEPARATION: a brand-new session is planted for the account.
     // The previous guest session (and its progress) stays untouched.
     let (new_sid, _stats) = match db::get_or_create_session(&state.db, None).await {
@@ -323,9 +317,10 @@ pub async fn verify_email_handler(
     }
 
     // Run the eligibility engine once against the (now linked) session so
-    // consecrated_traveler etc. unlock immediately. We deliberately do NOT
-    // mark them notified here — the global toast pipeline presents the
-    // 🏡 Garden Founder (and any other fresh ones) on the next page load.
+    // any badge the player already earned as a guest (or via achievements
+    // tied to real progress) is granted immediately. We deliberately do NOT
+    // mark them notified here — the global toast pipeline presents them on
+    // the next page load.
     match db::sync_and_award_achievements(&state.db, &new_sid, false).await {
         Ok(newly) if !newly.is_empty() => {
             let ids: Vec<&str> = newly.iter().map(|a| a.id).collect();
@@ -895,6 +890,144 @@ pub async fn account_password_handler(
     }
 
     api_ok()
+}
+
+// ---------------------------------------------------------------------------
+// GET /api/auth/account/export — download a JSON keepsake of the progress
+// ---------------------------------------------------------------------------
+
+/// Turn a nickname into a safe ASCII file stem (quotes and slashes would
+/// break the Content-Disposition header; non-ASCII names fall back to
+/// "traveler").
+fn export_filename(nickname: Option<&str>) -> String {
+    let mut out = String::new();
+    for c in nickname.unwrap_or("").chars() {
+        if c.is_ascii_alphanumeric() || c == '_' {
+            out.push(c.to_ascii_lowercase());
+        } else if (c.is_whitespace() || c == '-') && !out.ends_with('-') {
+            out.push('-');
+        }
+        if out.len() >= 32 {
+            break;
+        }
+    }
+    let trimmed = out.trim_matches('-').to_string();
+    if trimmed.is_empty() { "traveler".to_string() } else { trimmed }
+}
+
+pub async fn account_export_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    let (_sid, user) = match require_session_user(&state, &headers).await {
+        Ok(pair) => pair,
+        Err(resp) => return resp,
+    };
+
+    let export = match db_auth::export_progress(&state.db, user.id, user.nickname.as_deref()).await {
+        Ok(e) => e,
+        Err(e) => {
+            tracing::error!("export_progress error: {e}");
+            return api_err(StatusCode::INTERNAL_SERVER_ERROR, "Database error. Please try again.");
+        }
+    };
+
+    let body = match serde_json::to_string_pretty(&export) {
+        Ok(b) => b,
+        Err(e) => {
+            tracing::error!("serialize export error: {e}");
+            return api_err(StatusCode::INTERNAL_SERVER_ERROR, "Could not build the archive.");
+        }
+    };
+
+    let filename = format!("ferris-garden-{}.json", export_filename(user.nickname.as_deref()));
+    let mut resp = body.into_response();
+    resp.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/json; charset=utf-8"),
+    );
+    if let Ok(value) = HeaderValue::from_str(&format!("attachment; filename=\"{filename}\"")) {
+        resp.headers_mut().insert(header::CONTENT_DISPOSITION, value);
+    }
+    resp
+}
+
+// ---------------------------------------------------------------------------
+// POST /api/auth/account/reset-progress — wipe the account's garden forever
+// ---------------------------------------------------------------------------
+
+pub async fn account_reset_progress_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    let (_sid, user) = match require_session_user(&state, &headers).await {
+        Ok(pair) => pair,
+        Err(resp) => return resp,
+    };
+
+    if let Err(e) = db_auth::reset_user_progress(&state.db, user.id).await {
+        tracing::error!("reset_user_progress error: {e}");
+        return api_err(StatusCode::INTERNAL_SERVER_ERROR, "Database error. Please try again.");
+    }
+
+    api_ok()
+}
+
+// ---------------------------------------------------------------------------
+// POST /api/auth/account/delete — remove the account for good (password
+// confirmation required). The address becomes free for a new signup.
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Deserialize)]
+pub struct DeleteAccountRequest {
+    pub password: String,
+}
+
+pub async fn account_delete_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(payload): Json<DeleteAccountRequest>,
+) -> Response {
+    let (_sid, user) = match require_session_user(&state, &headers).await {
+        Ok(pair) => pair,
+        Err(resp) => return resp,
+    };
+
+    let password = payload.password.trim();
+    if password.is_empty() {
+        return api_err(StatusCode::BAD_REQUEST, "Enter your password to delete the account.");
+    }
+
+    match auth::verify_password_async(password.to_string(), user.password_hash.clone()).await {
+        Ok(true) => {}
+        Ok(false) => {
+            return api_err(StatusCode::BAD_REQUEST, "The password is incorrect.");
+        }
+        Err(e) => {
+            tracing::error!("verify_password(delete account) error: {e}");
+            return api_err(StatusCode::INTERNAL_SERVER_ERROR, "Could not verify the password.");
+        }
+    }
+
+    if let Err(e) = db_auth::purge_user(&state.db, user.id, &user.email).await {
+        tracing::error!("purge_user error: {e}");
+        return api_err(StatusCode::INTERNAL_SERVER_ERROR, "Database error. Please try again.");
+    }
+
+    // The account is gone, so the browser must not keep a dead session
+    // cookie: plant a fresh guest session exactly like logout does.
+    let (fresh_sid, _stats) = match db::get_or_create_session(&state.db, None).await {
+        Ok(pair) => pair,
+        Err(e) => {
+            tracing::error!("get_or_create_session(delete account) error: {e}");
+            return api_err(StatusCode::INTERNAL_SERVER_ERROR, "Database error. Please try again.");
+        }
+    };
+
+    let mut resp = api_ok();
+    resp.headers_mut()
+        .insert(header::SET_COOKIE, make_session_cookie(&fresh_sid));
+    resp
 }
 
 // ---------------------------------------------------------------------------

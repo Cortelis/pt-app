@@ -20,6 +20,11 @@
       data-t-quest-completed="{{ translation.quest_status_completed }}"
       data-t-network-error="{{ translation.runner_network_error }}"
       data-t-ach-toast="{{ translation.achievement_unlocked_toast }}"
+      data-t-account-saved="{{ translation.account_saved_ok }}"
+      data-t-reset-confirm="{{ translation.account_reset_confirm }}"
+      data-t-reset-done="{{ translation.account_reset_done }}"
+      data-t-delete-confirm="{{ translation.account_delete_confirm }}"
+      data-t-delete-done="{{ translation.account_delete_done }}"
       data-t-signed-in="{{ translation.auth_signed_in_notice }}"
       data-t-account-saved="{{ translation.account_saved_ok }}"
       data-t-recovery-step2="{{ translation.recovery_step2_intro }}"
@@ -124,6 +129,7 @@
           <option value="ko" {% if lang == "ko" %}selected{% endif %}>한국어</option>
           <option value="zh" {% if lang == "zh" %}selected{% endif %}>中文</option>
           <option value="vi" {% if lang == "vi" %}selected{% endif %}>Tiếng Việt</option>
+          <option value="ja" {% if lang == "ja" %}selected{% endif %}>日本語</option>
         </select>
 
         <!-- Theme Picker -->

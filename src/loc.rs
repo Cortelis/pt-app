@@ -103,3 +103,18 @@ pub fn pick(
         _ => None,
     }
 }
+
+/// Japanese tables follow the same parallel-array pattern as `vi`/`zh`.
+/// Kept as its own helper so the two-table accessors stay readable:
+/// `pick_ja(lang, JA_TITLES, idx)` then `pick(lang, VI_TITLES, ZH_TITLES, idx)`.
+pub fn pick_ja(
+    lang: &str,
+    ja: &'static [&'static str],
+    idx: usize,
+) -> Option<&'static str> {
+    if lang == "ja" {
+        ja.get(idx).copied()
+    } else {
+        None
+    }
+}

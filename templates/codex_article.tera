@@ -27,6 +27,12 @@
     <p class="codex-article-sub">{{ chapter_icon }} {{ chapter_title }} &bull; {{ game.name }}</p>
   </header>
 
+  {% if has_article and article_lang != lang %}
+  <!-- The chapter has text, but not in the reader's language yet. Say so
+       instead of silently showing a foreign-language wall of text. -->
+  <p class="article-lang-note">🌐 {{ translation.article_lang_fallback }}</p>
+  {% endif %}
+
   {% if has_article %}
   <!-- Long-form article body; every paragraph is trusted server-side HTML -->
   <article class="codex-article">

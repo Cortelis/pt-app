@@ -361,6 +361,7 @@
       <div class="lang-bubble lb-ko">한</div>
       <div class="lang-bubble lb-zh">中</div>
       <div class="lang-bubble lb-vi">VI</div>
+      <div class="lang-bubble lb-ja">日</div>
     </div>
     <div class="langs-text">
       <h3 class="langs-title">{{ translation.home_langs_title }}</h3>

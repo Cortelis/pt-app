@@ -24,8 +24,6 @@ impl Achievement {
             "century_spark" => t.ach_century_spark_title,
             "high_paragon" => t.ach_high_paragon_title,
             "codex_scholar" => t.ach_codex_scholar_title,
-            "consecrated_traveler" => t.ach_consecrated_traveler_title,
-            "garden_founder" => t.ach_garden_founder_title,
             _ => "Таинственное достижение",
         }
     }
@@ -42,8 +40,6 @@ impl Achievement {
             "century_spark" => t.ach_century_spark_desc,
             "high_paragon" => t.ach_high_paragon_desc,
             "codex_scholar" => t.ach_codex_scholar_desc,
-            "consecrated_traveler" => t.ach_consecrated_traveler_desc,
-            "garden_founder" => t.ach_garden_founder_desc,
             _ => "Сокрыто в глубинах святилища.",
         }
     }
@@ -110,18 +106,6 @@ pub const ALL_ACHIEVEMENTS: &[Achievement] = &[
         xp_bonus: 30,
         category: "exploration",
     },
-    Achievement {
-        id: "consecrated_traveler",
-        icon: "🦀",
-        xp_bonus: 50,
-        category: "social",
-    },
-    Achievement {
-        id: "garden_founder",
-        icon: "🏡",
-        xp_bonus: 75,
-        category: "social",
-    },
 ];
 
 pub fn find_achievement(id: &str) -> Option<&'static Achievement> {
@@ -139,4 +123,19 @@ pub struct AchievementView {
     pub category: String,
     pub is_unlocked: bool,
     pub unlocked_at: Option<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// These two badges rewarded *having an account*, not playing. They were
+    /// removed because a progress reset wiped them and nothing could ever
+    /// award them again — a dead end that made the trophy list dishonest.
+    #[test]
+    fn account_existence_badges_stay_removed() {
+        assert!(find_achievement("consecrated_traveler").is_none());
+        assert!(find_achievement("garden_founder").is_none());
+        assert_eq!(ALL_ACHIEVEMENTS.len(), 10);
+    }
 }

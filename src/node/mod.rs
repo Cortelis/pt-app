@@ -9,6 +9,7 @@
 //! including their string literals and `//` comments — is ALWAYS English.
 
 pub mod articles;
+pub mod articles_ja;
 pub mod articles_vi;
 pub mod articles_zh;
 pub mod quests;

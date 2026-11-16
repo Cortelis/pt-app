@@ -45,6 +45,11 @@ pub fn find_article(chapter_id: &str, lang: &str) -> Option<&'static Article> {
             return Some(a);
         }
     }
+    if lang == "ja" {
+        if let Some(a) = crate::python::articles_ja::find_ja(chapter_id) {
+            return Some(a);
+        }
+    }
     if lang == "vi" {
         if let Some(a) = crate::python::articles_vi::find_vi(chapter_id) {
             return Some(a);
@@ -127,6 +132,28 @@ mod tests {
     fn unknown_chapter_has_no_article() {
         assert!(find_article("no-such-chapter", "en").is_none());
         assert!(!has_article("no-such-chapter"));
+    }
+
+    #[test]
+    fn every_chapter_ships_a_japanese_edition() {
+        let is_ja = |s: &str| {
+            s.chars().any(|c| {
+                ('\u{3040}'..='\u{30FF}').contains(&c) || ('\u{4E00}'..='\u{9FFF}').contains(&c)
+            })
+        };
+        for ch in CHAPTERS {
+            let art = crate::python::articles_ja::find_ja(ch.id)
+                .unwrap_or_else(|| panic!("{} is missing the ja edition", ch.id));
+            assert_eq!(art.lang, "ja");
+            assert_eq!(art.chapter_id, ch.id);
+            assert!(is_ja(art.title), "{} ja title is not Japanese", ch.id);
+            assert!(
+                art.paragraphs.len() >= 25 && art.paragraphs.len() <= 50,
+                "{} ja has {} paragraphs (expected 25..=50)",
+                ch.id,
+                art.paragraphs.len()
+            );
+        }
     }
 
     #[test]

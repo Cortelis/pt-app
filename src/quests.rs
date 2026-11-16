@@ -1691,6 +1691,18 @@ mod tests {
         // to EN for the rest (see getters).
         assert_eq!(ko.quests_titles.len(), 5);
 
+        // Japanese ships with the full UI and chapter set. Quest texts are
+        // translated in stages: while the arrays are empty the accessor falls
+        // back to English, so the page never shows a blank line.
+        let ja = crate::i18n::get_translation("ja");
+        assert_eq!(ja.lang, "ja");
+        assert!(!ja.app_title.is_empty());
+        assert_eq!(ja.chapters_titles.len(), 11, "ja chapter titles");
+        assert_eq!(ja.chapters_descs.len(), 11, "ja chapter descs");
+        assert_eq!(ja.chapters_mascot_initial.len(), 11, "ja chapter mascots");
+        assert_eq!(ja.chapters_mascot_success.len(), 11, "ja chapter successes");
+        assert!(ja.quests_titles.is_empty() || ja.quests_titles.len() == 103, "ja quests partial");
+
         // Chapter-level arrays exist for every language in full.
         for t in [en, ru, ko] {
             assert_eq!(t.chapters_titles.len(), 11);

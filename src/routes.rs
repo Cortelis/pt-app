@@ -39,6 +39,7 @@ pub fn normalize_lang(raw: Option<&str>) -> &'static str {
         Some("ko") => "ko",
         Some("zh") => "zh",
         Some("vi") => "vi",
+        Some("ja") => "ja",
         _ => i18n::DEF_LANG,
     }
 }
@@ -1432,34 +1433,38 @@ async fn render_game_article(
 
     // Each game has its own article registry with its own Article type, so
     // the projection to (title, paragraphs) happens inside each branch.
-    let (article_title, paragraphs) = match kind {
+    let (article_title, paragraphs, article_lang) = match kind {
         GameKind::Rust => match crate::articles::find_article(chapter.id(), &lang) {
             Some(a) => (
                 a.title.to_string(),
                 a.paragraphs.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+                a.lang,
             ),
-            None => (chapter.title(&lang).to_string(), Vec::new()),
+            None => (chapter.title(&lang).to_string(), Vec::new(), "en"),
         },
         GameKind::Python => match python::articles::find_article(chapter.id(), &lang) {
             Some(a) => (
                 a.title.to_string(),
                 a.paragraphs.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+                a.lang,
             ),
-            None => (chapter.title(&lang).to_string(), Vec::new()),
+            None => (chapter.title(&lang).to_string(), Vec::new(), "en"),
         },
         GameKind::Node => match node::articles::find_article(chapter.id(), &lang) {
             Some(a) => (
                 a.title.to_string(),
                 a.paragraphs.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+                a.lang,
             ),
-            None => (chapter.title(&lang).to_string(), Vec::new()),
+            None => (chapter.title(&lang).to_string(), Vec::new(), "en"),
         },
         GameKind::Golang => match golang::articles::find_article(chapter.id(), &lang) {
             Some(a) => (
                 a.title.to_string(),
                 a.paragraphs.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+                a.lang,
             ),
-            None => (chapter.title(&lang).to_string(), Vec::new()),
+            None => (chapter.title(&lang).to_string(), Vec::new(), "en"),
         },
     };
     let has_art = !paragraphs.is_empty();
@@ -1488,6 +1493,7 @@ async fn render_game_article(
         ctx.insert("article_title", &article_title);
         ctx.insert("paragraphs", &paragraphs);
         ctx.insert("has_article", &has_art);
+        ctx.insert("article_lang", &article_lang);
         ctx.insert("codex_heading", &codex_heading);
         ctx.insert("prev_chapter", &prev_chapter);
         ctx.insert("next_chapter", &next_chapter);
@@ -1863,6 +1869,10 @@ pub async fn validate_quest_handler(
                 "Nhiệm vụ này đang khoá. Hãy hoàn thành nhiệm vụ trước đó!",
                 "🦀: «Không thể bỏ qua bậc thang tri thức! Hãy hoàn thành nhiệm vụ trước.»",
             ),
+            (GameKind::Rust, "ja") => (
+                "このクエストはロックされています。前のクエストを先にクリアしてください！",
+                "🦀：「知識の階段を飛ばすことはできません！前のクエストを先にクリアしよう。」",
+            ),
             (GameKind::Rust, _) => (
                 "Этот квест заблокирован. Сначала завершите предыдущее задание!",
                 "🦀: «Нельзя перепрыгивать через ступени познания! Пройди предыдущий квест.»",
@@ -1882,6 +1892,10 @@ pub async fn validate_quest_handler(
             (GameKind::Python, "vi") => (
                 "Nhiệm vụ này đang khoá. Hãy hoàn thành nhiệm vụ trước!",
                 "🐍: «Mỗi lần một viên đá — hãy hoàn thành nhiệm vụ trước.»",
+            ),
+            (GameKind::Python, "ja") => (
+                "このクエストはロックされています。前のクエストを先にクリアしてください！",
+                "🐍：「一石ずつ — 前のクエストを先に終わらせよう。」",
             ),
             (GameKind::Python, _) => (
                 "Этот квест заблокирован. Сначала завершите предыдущее задание!",
@@ -1903,6 +1917,10 @@ pub async fn validate_quest_handler(
                 "Nhiệm vụ này đang khoá. Hãy hoàn thành nhiệm vụ trước!",
                 "🟩: «Runtime rất kiên nhẫn — hãy hoàn thành nhiệm vụ trước.»",
             ),
+            (GameKind::Node, "ja") => (
+                "このクエストはロックされています。前のクエストを先にクリアしてください！",
+                "🟩：「ランタイムは待ってくれる — 前のクエストを先に終わらせよう。」",
+            ),
             (GameKind::Node, _) => (
                 "Этот квест заблокирован. Сначала завершите предыдущее задание!",
                 "🟩: «Рантайм терпелив — сначала предыдущий квест.»",
@@ -1922,6 +1940,10 @@ pub async fn validate_quest_handler(
             (GameKind::Golang, "vi") => (
                 "Nhiệm vụ này đang khoá. Hãy hoàn thành nhiệm vụ trước!",
                 "🐹: «Mỗi lần một package — hãy hoàn thành nhiệm vụ trước.»",
+            ),
+            (GameKind::Golang, "ja") => (
+                "このクエストはロックされています。前のクエストを先にクリアしてください！",
+                "🐹：「一パッケージずつ — 前のクエストを先に終わらせよう。」",
             ),
             (GameKind::Golang, _) => (
                 "Этот квест заблокирован. Сначала завершите предыдущее задание!",
@@ -2013,6 +2035,9 @@ pub async fn validate_quest_handler(
             (_, "vi", true) => format!(
                 "Rune chính xác! (Nhiệm vụ đã hoàn thành trước đó, tổng XP: {})", final_total_xp
             ),
+            (_, "ja", true) => format!(
+                "正解のルーンです！（このクエストはクリア済み、合計 XP: {}）", final_total_xp
+            ),
             (_, _, true) => format!(
                 "Руна верна! (Задание уже было пройдено ранее, всего XP: {})", final_total_xp
             ),
@@ -2027,6 +2052,9 @@ pub async fn validate_quest_handler(
             ),
             (GameKind::Rust, "vi", false) => format!(
                 "Biên dịch thành công! +{} XP cho hành trình của bạn.", quest.xp_reward()
+            ),
+            (GameKind::Rust, "ja", false) => format!(
+                "コンパイル成功！旅の途中で +{} XP を獲得しました。", quest.xp_reward()
             ),
             (GameKind::Rust, _, false) => format!(
                 "Успешно скомпилировано! +{} XP добавлено в твою копилку.", quest.xp_reward()
@@ -2043,6 +2071,9 @@ pub async fn validate_quest_handler(
             (GameKind::Python, "vi", false) => format!(
                 "Thông dịch thành công! +{} XP cho hành trình của bạn.", quest.xp_reward()
             ),
+            (GameKind::Python, "ja", false) => format!(
+                "解釈に成功しました！旅の途中で +{} XP を獲得しました。", quest.xp_reward()
+            ),
             (GameKind::Python, _, false) => format!(
                 "Успешно интерпретировано! +{} XP добавлено в твою копилку.", quest.xp_reward()
             ),
@@ -2058,6 +2089,9 @@ pub async fn validate_quest_handler(
             (GameKind::Node, "vi", false) => format!(
                 "Thực thi thành công! +{} XP cho hành trình của bạn.", quest.xp_reward()
             ),
+            (GameKind::Node, "ja", false) => format!(
+                "実行に成功しました！旅の途中で +{} XP を獲得しました。", quest.xp_reward()
+            ),
             (GameKind::Node, _, false) => format!(
                 "Успешно выполнено! +{} XP добавлено в твою копилку.", quest.xp_reward()
             ),
@@ -2072,6 +2106,9 @@ pub async fn validate_quest_handler(
             ),
             (GameKind::Golang, "vi", false) => format!(
                 "Build thành công! +{} XP cho hành trình của bạn.", quest.xp_reward()
+            ),
+            (GameKind::Golang, "ja", false) => format!(
+                "ビルド成功！旅の途中で +{} XP を獲得しました。", quest.xp_reward()
             ),
             (GameKind::Golang, _, false) => format!(
                 "Сборка прошла! +{} XP добавлено в твою копилку.", quest.xp_reward()
@@ -2109,6 +2146,10 @@ pub async fn validate_quest_handler(
                 "Ô rune trống. Hãy nhập từ khóa hoặc biểu thức Rust còn thiếu.",
                 "🦀: «Ô trống! Hãy nhập từ khóa để thoả trình biên dịch.»",
             ),
+            (GameKind::Rust, "ja") => (
+                "ルーンの空欄が空です。Rust のキーワードか式を入力してください。",
+                "🦀：「空欄だよ！コンパイラが満足するキーワードを入れてね。」",
+            ),
             (GameKind::Rust, _) => (
                 "Поле руны пусто. Введи недостающее ключевое слово или выражение Rust.",
                 "🦀: «Слот пуст! Вспомни нужное ключевое слово компилятора.»",
@@ -2128,6 +2169,10 @@ pub async fn validate_quest_handler(
             (GameKind::Python, "vi") => (
                 "Ô rune trống. Hãy nhập từ khóa hoặc biểu thức Python còn thiếu.",
                 "🐍: «Ô trống! Trình thông dịch đang chờ.»",
+            ),
+            (GameKind::Python, "ja") => (
+                "ルーンの空欄が空です。Python のキーワードか式を入力してください。",
+                "🐍：「空欄だよ！インタープリタが待っている。」",
             ),
             (GameKind::Python, _) => (
                 "Поле руны пусто. Введи недостающее ключевое слово или выражение Python.",
@@ -2149,6 +2194,10 @@ pub async fn validate_quest_handler(
                 "Ô rune trống. Hãy nhập từ khóa hoặc biểu thức JavaScript còn thiếu.",
                 "🟩: «Ô trống! Runtime đang chờ.»",
             ),
+            (GameKind::Node, "ja") => (
+                "空欄が空です。JavaScript のキーワードか式を入力してください。",
+                "🟩：「ターミナルが入力を待っている。」",
+            ),
             (GameKind::Node, _) => (
                 "Слот пуст. Введи недостающее ключевое слово или выражение JavaScript.",
                 "🟩: «Терминал ждёт ввода.»",
@@ -2168,6 +2217,10 @@ pub async fn validate_quest_handler(
             (GameKind::Golang, "vi") => (
                 "Ô rune trống. Hãy nhập từ khóa hoặc biểu thức Go còn thiếu.",
                 "🐹: «Ô trống! Trình biên dịch đang chờ.»",
+            ),
+            (GameKind::Golang, "ja") => (
+                "空欄が空です。Go のキーワードか式を入力してください。",
+                "🐹：「go build が空欄を待っている。」",
             ),
             (GameKind::Golang, _) => (
                 "Слот пуст. Введи недостающее ключевое слово или выражение Go.",
@@ -2204,6 +2257,10 @@ pub async fn validate_quest_handler(
                 format!("Lỗi biên dịch: '{}' không thoả các kiểm tra của trình biên dịch.", shown_tokens),
                 format!("🦀: «Chẩn đoán biên dịch thất bại ở '{}'! Xem cuộn gợi ý bên dưới.»", shown_tokens),
             ),
+            (GameKind::Rust, "ja") => (
+                format!("コンパイラエラー：'{}' はコンパイラの検査を通りません。", shown_tokens),
+                format!("🦀：「'{}' でコンパイル診断に失敗！下のヒント巻物を見てね。」", shown_tokens),
+            ),
             (GameKind::Rust, _) => (
                 format!("Ошибка компилятора: руна '{}' не удовлетворяет правилам языка.", shown_tokens),
                 format!("🦀: «Компилятор ругается на '{}'! Загляни в подсказку внизу.»", shown_tokens),
@@ -2223,6 +2280,10 @@ pub async fn validate_quest_handler(
             (GameKind::Python, "vi") => (
                 format!("Traceback: '{}' không phải thứ trình thông dịch mong đợi.", shown_tokens),
                 format!("{}: «NameError ở '{}'! Xem cuộn gợi ý bên dưới.»", face, shown_tokens),
+            ),
+            (GameKind::Python, "ja") => (
+                format!("Traceback：'{}' はインタープリタが期待する値ではありません。", shown_tokens),
+                format!("{}: «'{}' で NameError！下のヒントを見てね。»", face, shown_tokens),
             ),
             (GameKind::Python, _) => (
                 format!("Traceback: '{}' — не то, что ждёт интерпретатор.", shown_tokens),
@@ -2244,6 +2305,10 @@ pub async fn validate_quest_handler(
                 format!("ReferenceError: '{}' không được định nghĩa trong runtime này.", shown_tokens),
                 format!("{}: «'{}' ném lỗi lúc chạy! Xem cuộn gợi ý bên dưới.»", face, shown_tokens),
             ),
+            (GameKind::Node, "ja") => (
+                format!("ReferenceError：'{}' はこのランタイムで定義されていません。", shown_tokens),
+                format!("{}: «'{}' で実行時エラー！下のヒントを見てね。»", face, shown_tokens),
+            ),
             (GameKind::Node, _) => (
                 format!("ReferenceError: '{}' не определён в этом рантайме.", shown_tokens),
                 format!("{}: «'{}' упал во время выполнения! Загляни в подсказку внизу.»", face, shown_tokens),
@@ -2263,6 +2328,10 @@ pub async fn validate_quest_handler(
             (GameKind::Golang, "vi") => (
                 format!("Lỗi biên dịch: '{}' không phải thứ trình biên dịch mong đợi.", shown_tokens),
                 format!("{}: «go build từ chối '{}'! Xem cuộn gợi ý bên dưới.»", face, shown_tokens),
+            ),
+            (GameKind::Golang, "ja") => (
+                format!("コンパイルエラー：'{}' はコンパイラが期待する値ではありません。", shown_tokens),
+                format!("{}: «go build が '{}' を拒否！下のヒントを見てね。»", face, shown_tokens),
             ),
             (GameKind::Golang, _) => (
                 format!("compile error: '{}' — не то, что ждёт компилятор.", shown_tokens),

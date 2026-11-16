@@ -25,19 +25,19 @@ let crab: char = '🦀';      // full Unicode scalar, 4 bytes
             r#"<h3>Bất biến là mặc định</h3>"#,
             r#"<pre><code>let n = 42;
 let m = n;          // Copy: n is still alive
-let s = String::from(\"Ferris\");
+let s = String::from("Ferris");
 let t = s.clone();  // explicit: s is still alive
 // let u = s;       // would MOVE s — s dies here
 </code></pre>"#,
             r#"<p>Vì vậy phần lớn lỗi Rust là lỗi <i>thiết kế</i> chứ không phải lỗi cú pháp. Khi trình biên dịch phàn nàn, nó thường đang nói: «quyền sở hữu ở đây chưa rõ».</p>"#,
-            r#"<pre><code>let mut mana = String::from(\"full\");
+            r#"<pre><code>let mut mana = String::from("full");
 let r1 = &amp;mana;
 mana.push('?');      // ✗ E0502: r1 is still read below
-println!(\"{r1}\");    // last use of r1
+println!("{r1}");    // last use of r1
 // swap the two lines above — and the code compiles!
 </code></pre>"#,
             r#"<p>Trong hầu hết ngôn ngữ, biến là cái bát bạn rót lại thoải mái. Rust lật ngược mặc định: <code class="kw">let</code> buộc một cái tên vào một giá trị, và cái tên đó <b>không</b> đổi được. Muốn đổi phải nói ra. Đây không phải sự khắt khe hình thức — nó là thông tin: người đọc biết ngay chỗ nào trạng thái thật sự thay đổi.</p>"#,
-            r#"<pre><code>let potion = (\"heal\", 40);          // (&amp;str, i32)
+            r#"<pre><code>let potion = ("heal", 40);          // (&amp;str, i32)
 let (name, power) = potion;         // destructure
 let cells = [1, 2, 3];              // [i32; 3]
 let mid = cells[1];                 // bounds-checked
@@ -66,21 +66,21 @@ pub const VI_CH02: Article = Article {
     title: "Rune của luồng và hàm",
     paragraphs: &[
             r#"<p>Một chương trình không phải đường thẳng. Nó rẽ nhánh, lặp lại, và gói các bước thành hàm có tên. Rust giữ phần này nhỏ: <code class="kw">if</code>, <code class="kw">match</code>, ba kiểu vòng lặp, và <code class="kw">fn</code>. Nhưng vì mọi thứ là biểu thức, cách chúng kết hợp lại phong phú hơn vẻ ngoài.</p>"#,
-            r#"<pre><code>let mood = if hunger &gt; 8 { \"grumpy\" } else { \"sunny\" };
+            r#"<pre><code>let mood = if hunger &gt; 8 { "grumpy" } else { "sunny" };
 </code></pre>"#,
             r#"<h3>if là biểu thức</h3>"#,
             r#"<pre><code>match scroll {
-    0              =&gt; println!(\"empty\"),
-    1..=9          =&gt; println!(\"a few pages\"),
-    n @ 10..=99    =&gt; println!(\"{n} pages\"),
-    _              =&gt; println!(\"a tome!\"),
+    0              =&gt; println!("empty"),
+    1..=9          =&gt; println!("a few pages"),
+    n @ 10..=99    =&gt; println!("{n} pages"),
+    _              =&gt; println!("a tome!"),
 }
 </code></pre>"#,
             r#"<p>Một chi tiết dễ bỏ qua: <code class="kw">match</code> không có <code class="kw">fallthrough</code>. Mỗi nhánh là một biểu thức độc lập, và nhánh đầu tiên khớp sẽ thắng — không có chuyện «rơi» sang nhánh sau như C.</p>"#,
             r#"<pre><code>match point {
-    (0, y)                  =&gt; println!(\"on the Y axis: {y}\"),
-    (x, y) if x == y        =&gt; println!(\"diagonal\"),
-    (x, y)                  =&gt; println!(\"somewhere: {x}, {y}\"),
+    (0, y)                  =&gt; println!("on the Y axis: {y}"),
+    (x, y) if x == y        =&gt; println!("diagonal"),
+    (x, y)                  =&gt; println!("somewhere: {x}, {y}"),
 }
 </code></pre>"#,
             r#"<p>Không có ngoặc quanh điều kiện, và ngoặc nhọn là bắt buộc. Điều kiện phải là <code class="tp">bool</code> thật sự — Rust không coi số khác 0 hay chuỗi khác rỗng là đúng. Vì <code class="kw">if</code> cho ra giá trị, bạn viết được <code class="tp">let x = if c { 1 } else { 2 };</code>, miễn là cả hai nhánh cùng kiểu.</p>"#,
@@ -88,7 +88,7 @@ pub const VI_CH02: Article = Article {
     for seed in seeds {
         if seed.spoiled { continue 'outer; }
     }
-    println!(\"{} planted\", pot);
+    println!("{} planted", pot);
 }
 </code></pre>"#,
             r#"<h3>match: so khớp có kiểm tra đầy đủ</h3>"#,
@@ -124,13 +124,13 @@ pub const VI_CH03: Article = Article {
             r#"<p>Dữ liệu cần hình dạng. Rust cho hai công cụ: <code class="kw">struct</code> buộc nhiều trường dưới một cái tên, và <code class="kw">enum</code> nói «một trong số các khả năng». Cả hai đều là kiểu giá trị, đều mang được phương thức, và đều bị so khớp mẫu bóc ra.</p>"#,
             r#"<pre><code>struct Guardian {\n    spear: u16,\n    shield: u16,\n}\n\nlet mut hero = Guardian { spear: 12, shield: 30 };\nhero.shield -= 5;      // field access through the dot\n</code></pre>"#,
             r#"<h3>Struct</h3>"#,
-            r#"<pre><code>#[derive(Debug, Clone, PartialEq, Default)]\nstruct Relic {\n    name: String,\n    power: u8,\n}\n\nlet r1 = Relic::default();\nlet r2 = r1.clone();\nprintln!(\"{:?}\", r1 == r2);   // true\n</code></pre>"#,
+            r#"<pre><code>#[derive(Debug, Clone, PartialEq, Default)]\nstruct Relic {\n    name: String,\n    power: u8,\n}\n\nlet r1 = Relic::default();\nlet r2 = r1.clone();\nprintln!("{:?}", r1 == r2);   // true\n</code></pre>"#,
             r#"<p>Một điểm dễ nhầm: <code class="kw">impl</code> có thể nằm ở tệp khác với khai báo struct, miễn là cùng crate. Điều này cho phép tách phần «dữ liệu» và phần «hành vi» nếu tệp quá dài.</p>"#,
-            r#"<pre><code>struct Guardian { spear: u16, shield: u16 }\n\nimpl Guardian {\n    fn new(spear: u16, shield: u16) -&gt; Self {   // associated fn\n        Self { spear, shield }\n    }\n    fn total(&amp;self) -&gt; u16 { self.spear + self.shield }  // borrows\n    fn buff(&amp;mut self) { self.spear += 1; }              // mutates\n}\n\nlet mut hero = Guardian::new(12, 30);\nhero.buff();\nprintln!(\"{}\", hero.total());    // 43\n</code></pre>"#,
+            r#"<pre><code>struct Guardian { spear: u16, shield: u16 }\n\nimpl Guardian {\n    fn new(spear: u16, shield: u16) -&gt; Self {   // associated fn\n        Self { spear, shield }\n    }\n    fn total(&amp;self) -&gt; u16 { self.spear + self.shield }  // borrows\n    fn buff(&amp;mut self) { self.spear += 1; }              // mutates\n}\n\nlet mut hero = Guardian::new(12, 30);\nhero.buff();\nprintln!("{}", hero.total());    // 43\n</code></pre>"#,
             r#"<p>Struct gom các giá trị liên quan và đặt tên cho từng trường. Tên trường làm code tự giải thích — <code class="tp">point.x</code> rõ hơn <code class="tp">point.0</code> nhiều. Struct mặc định bất biến; muốn sửa trường thì chính ràng buộc phải là <code class="kw">mut</code>.</p>"#,
             r#"<pre><code>enum Door {\n    Locked,\n    Guarded(Guardian),\n    Open { visits: u32 },\n}\n\nlet gate = Door::Guarded(hero);\n</code></pre>"#,
             r#"<p>Có ba loại struct: có tên trường, tuple struct (<code class="tp">struct Point(f64, f64);</code>) và unit struct không có gì. Loại thứ hai hữu ích khi bạn muốn một kiểu mới bọc một giá trị mà không cần tên trường — và nó vẫn tạo ra kiểu riêng, nên không trộn lẫn với <code class="tp">f64</code> trần.</p>"#,
-            r#"<pre><code>let relic: Option&lt;Relic&gt; = Some(Relic { name: \"🦀\".into(), power: 9 });\n\nlet power = relic\n    .map(|r| r.power)          // Option&lt;u8&gt;\n    .filter(|p| *p &gt; 5)        // keep the strong ones\n    .unwrap_or(0);             // 9\n</code></pre>"#,
+            r#"<pre><code>let relic: Option&lt;Relic&gt; = Some(Relic { name: "🦀".into(), power: 9 });\n\nlet power = relic\n    .map(|r| r.power)          // Option&lt;u8&gt;\n    .filter(|p| *p &gt; 5)        // keep the strong ones\n    .unwrap_or(0);             // 9\n</code></pre>"#,
             r#"<p>Về bộ nhớ: struct không có con trỏ thì nằm gọn trên ngăn xếp, và kích thước của nó được biết lúc biên dịch. Đây là lý do Rust không cần «object header» như ngôn ngữ hướng đối tượng cổ điển.</p>"#,
             r#"<h3>Cú pháp cập nhật</h3>"#,
             r#"<p><code class="tp">..base</code> sao chép các trường còn lại từ một instance cho sẵn. Cẩn thận: nếu trường là kiểu không <code class="tp">Copy</code>, nó bị <b>di chuyển</b> khỏi <code class="tp">base</code>, và <code class="tp">base</code> không dùng tiếp được. Trình biên dịch sẽ nói rõ nếu bạn cố.</p>"#,
@@ -156,7 +156,7 @@ pub const VI_CH04: Article = Article {
     paragraphs: &[
             r#"<p>Một giá trị đơn lẻ chỉ nhớ được một chuyện. Chương trình thật cần danh sách, bảng tra, và tập hợp. Rust đưa ba container chính: <code class="tp">Vec&lt;T&gt;</code>, <code class="tp">HashMap&lt;K, V&gt;</code> và <code class="tp">HashSet&lt;T&gt;</code> — cộng với iterator, thứ biến việc xử lý chúng thành biểu thức thay vì vòng lặp.</p>"#,
             r#"<pre><code>let mut shelf: Vec&lt;String&gt; = Vec::new();
-shelf.push(\"Memory Avengers\".to_string());
+shelf.push("Memory Avengers".to_string());
 let scrolls = vec![1, 2, 3];          // [i32; 3] in a Vec&lt;i32&gt;
 </code></pre>"#,
             r#"<h3>Vec: mảng lớn lên được</h3>"#,
@@ -169,7 +169,7 @@ let len = stack.len();      // 3
             r#"<pre><code>let mut shelf = vec![1, 2, 3];
 let first = shelf[0];       // Copy out the value — no borrow held
 shelf.push(4);              // fine: nothing borrows the shelf
-println!(\"{first}\");
+println!("{first}");
 </code></pre>"#,
             r#"<p><code class="tp">Vec&lt;T&gt;</code> giữ ba con số: con trỏ tới heap, độ dài, và sức chứa. <code class="tp">push</code> thêm vào cuối và có thể cấp phát lại; <code class="tp">len</code> là số phần tử thật; <code class="tp">capacity</code> là chỗ đã dành. Hiểu ba con số này là hiểu vì sao <code class="tp">with_capacity</code> đôi khi quan trọng.</p>"#,
             r#"<pre><code>let nums = vec![1, 2, 3, 4, 5, 6];
@@ -183,16 +183,16 @@ let evens_doubled: Vec&lt;i32&gt; = nums
             r#"<pre><code>use std::collections::HashMap;
 
 let mut mana = HashMap::new();
-mana.insert(String::from(\"fire\"), 40);
-mana.insert(String::from(\"frost\"), 60);
-let fire = mana.get(\"fire\");         // Some(&amp;40) — a borrow, not a copy
+mana.insert(String::from("fire"), 40);
+mana.insert(String::from("frost"), 60);
+let fire = mana.get("fire");         // Some(&amp;40) — a borrow, not a copy
 </code></pre>"#,
             r#"<p>Với <code class="tp">HashMap</code>, hãy nhớ rằng thứ tự duyệt là <b>không xác định</b>. Nếu cần thứ tự ổn định, dùng <code class="tp">BTreeMap</code> hoặc sắp xếp khóa trước khi duyệt — đừng dựa vào may mắn.</p>"#,
             r#"<pre><code>let mut counts: HashMap&lt;String, i32&gt; = HashMap::new();
-for word in [\"garden\", \"garden\", \"rust\"] {
+for word in ["garden", "garden", "rust"] {
     *counts.entry(word.to_string()).or_insert(0) += 1;
 }
-// {\"garden\": 2, \"rust\": 1}
+// {"garden": 2, "rust": 1}
 </code></pre>"#,
             r#"<h3>HashMap</h3>"#,
             r#"<p><code class="tp">HashMap&lt;K, V&gt;</code> lưu cặp khóa–giá trị, tra cứu trung bình O(1). Khóa phải cài <code class="tp">Eq</code> và <code class="tp">Hash</code>. Đọc khóa thiếu trả về <code class="tp">Option</code> qua <code class="tp">get</code>; ghi đè bằng <code class="tp">insert</code>; chỉ thêm khi chưa có bằng <code class="tp">entry().or_insert()</code>.</p>"#,
@@ -216,50 +216,50 @@ pub const VI_CH05: Article = Article {
     title: "Cuộn giấy chuỗi",
     paragraphs: &[
             r#"<p>Chuỗi là giao diện cổ nhất giữa người và máy. Trong Rust, chúng cũng là chỗ tập trung nhiều khái niệm nhất: quyền sở hữu, mượn, UTF-8, và chi phí cấp phát. Hiểu chuỗi Rust là hiểu Rust.</p>"#,
-            r#"<pre><code>let owned: String = String::from(\"fairy dust\");  // heap scroll
-let view: &amp;str = \"fairy dust\";                   // literal = &amp;str
+            r#"<pre><code>let owned: String = String::from("fairy dust");  // heap scroll
+let view: &amp;str = "fairy dust";                   // literal = &amp;str
 let borrowed: &amp;str = &amp;owned;                     // view onto the scroll
 </code></pre>"#,
             r#"<h3>Hai kiểu, một sự thật</h3>"#,
-            r#"<pre><code>let view = \"garden\";
+            r#"<pre><code>let view = "garden";
 let word = view.to_string();          // &amp;str -&gt; String (copies)
-let magic = String::from(\"sparkle\");  // same rite, older incantation
+let magic = String::from("sparkle");  // same rite, older incantation
 </code></pre>"#,
             r#"<p><code class="tp">String</code> sở hữu một bộ đệm byte trên heap, lớn lên được. <code class="tp">&amp;str</code> là một cửa sổ mượn vào bất kỳ chuỗi UTF-8 hợp lệ nào — có thể là literal nằm trong binary, có thể là một phần của <code class="tp">String</code>. Cả hai <b>luôn</b> là UTF-8 hợp lệ; đây là bất biến mà kiểu đảm bảo.</p>"#,
-            r#"<pre><code>let mut spell = String::from(\"abra\");
-spell.push_str(\"cadabra\");   // append a slice
+            r#"<pre><code>let mut spell = String::from("abra");
+spell.push_str("cadabra");   // append a slice
 spell.push('!');             // append one char
-// spell == \"abracadabra!\"
+// spell == "abracadabra!"
 </code></pre>"#,
             r#"<p>Vì vậy bạn không thể index <code class="tp">s[0]</code> để lấy ký tự. Một ký tự có thể chiếm 1 đến 4 byte, và cắt giữa chừng sẽ tạo ra chuỗi không hợp lệ. Rust từ chối làm việc đó ngay lúc biên dịch thay vì để bạn phát hiện lúc chạy.</p>"#,
-            r#"<pre><code>let name = \"Ferris\";
+            r#"<pre><code>let name = "Ferris";
 let level = 7;
-let banner = format!(\"{} reached level {}!\", name, level);
-let banner2 = format!(\"{name} reached {level}!\");  // inline captures
+let banner = format!("{} reached level {}!", name, level);
+let banner2 = format!("{name} reached {level}!");  // inline captures
 </code></pre>"#,
             r#"<p>Một chi tiết thực dụng: <code class="tp">&amp;str</code> trong tham số hàm gần như luôn đúng, kể cả khi bạn có <code class="tp">String</code>, vì <code class="tp">&amp;String</code> tự chuyển thành <code class="tp">&amp;str</code>. Đây là quy tắc giúp API linh hoạt mà không phải clone.</p>"#,
-            r#"<pre><code>let raw = \"  RustGarden  \";
-let clean = raw.trim();           // \"RustGarden\" (&amp;str view)
-let loud = clean.to_uppercase();  // \"RUSTGARDEN\" (new String)
+            r#"<pre><code>let raw = "  RustGarden  ";
+let clean = raw.trim();           // "RustGarden" (&amp;str view)
+let loud = clean.to_uppercase();  // "RUSTGARDEN" (new String)
 </code></pre>"#,
             r#"<h3>Duyệt chuỗi</h3>"#,
-            r#"<pre><code>let runes = \"crab\";
+            r#"<pre><code>let runes = "crab";
 for c in runes.chars() { /* 'c', 'r', 'a', 'b' */ }
 let third = runes.chars().nth(2);   // Some('a')
 let glyph_count = runes.chars().count();  // 4, not bytes
 </code></pre>"#,
             r#"<p>Ba cách duyệt, ba mục đích khác nhau: <code class="tp">.bytes()</code> cho byte thô, <code class="tp">.chars()</code> cho <code class="tp">char</code> (một điểm mã Unicode), và <code class="tp">.char_indices()</code> cho cả vị trí byte lẫn ký tự. Chọn đúng cách là điều kiện để xử lý tiếng Việt và tiếng Trung đúng.</p>"#,
-            r#"<pre><code>let scroll = \"mana,spell,garden\";
+            r#"<pre><code>let scroll = "mana,spell,garden";
 let parts: Vec&lt;&amp;str&gt; = scroll.split(',').collect();
-// [\"mana\", \"spell\", \"garden\"]
+// ["mana", "spell", "garden"]
 
-let words: Vec&lt;&amp;str&gt; = \"a b  c\".split_whitespace().collect();
-// [\"a\", \"b\", \"c\"]
+let words: Vec&lt;&amp;str&gt; = "a b  c".split_whitespace().collect();
+// ["a", "b", "c"]
 </code></pre>"#,
             r#"<h3>Cắt và ghép</h3>"#,
-            r#"<pre><code>let toast = \"old spell\";
-let fresh = toast.replace(\"old\", \"new\");  // \"new spell\" (new String)
-// toast still reads \"old spell\": replace never edits in place
+            r#"<pre><code>let toast = "old spell";
+let fresh = toast.replace("old", "new");  // "new spell" (new String)
+// toast still reads "old spell": replace never edits in place
 </code></pre>"#,
             r#"<p>Slice chuỗi <code class="tp">&amp;s[a..b]</code> cắt theo <b>byte</b>, và panic nếu rơi vào giữa một ký tự. Đây là cái bẫy lớn nhất với văn bản không phải ASCII. An toàn hơn: dùng <code class="tp">char_indices</code> để tìm ranh giới, hoặc các API như <code class="tp">split_whitespace</code>.</p>"#,
             r#"<p>Khi cần sửa nhiều lần, hãy dùng <code class="tp">String</code> và các phương thức tại chỗ như <code class="tp">push_str</code>, <code class="tp">insert_str</code>, <code class="tp">truncate</code>. Chúng tránh cấp phát mới và giữ code dễ đọc.</p>"#,
@@ -279,11 +279,11 @@ pub const VI_CH06: Article = Article {
     title: "Nghề của trait và tổng quát",
     paragraphs: &[
             r#"<p>Rust không có kế thừa. Nó có <b>trait</b> — một bản khế ước liệt kê những phương thức mà kiểu phải cung cấp — và <b>kiểu tổng quát</b>, cho phép viết một hàm dùng được cho nhiều kiểu miễn là chúng tôn trọng khế ước đó.</p>"#,
-            r#"<pre><code>trait Enchantable {\n    fn power(&amp;self) -&gt; i32;              // promise, no body\n    fn describe(&amp;self) -&gt; String {       // default body allowed\n        format!(\"power: {}\", self.power())\n    }\n}\n\nstruct Wand { charges: i32 }\n\nimpl Enchantable for Wand {\n    fn power(&amp;self) -&gt; i32 { self.charges }   // proof\n}\n</code></pre>"#,
+            r#"<pre><code>trait Enchantable {\n    fn power(&amp;self) -&gt; i32;              // promise, no body\n    fn describe(&amp;self) -&gt; String {       // default body allowed\n        format!("power: {}", self.power())\n    }\n}\n\nstruct Wand { charges: i32 }\n\nimpl Enchantable for Wand {\n    fn power(&amp;self) -&gt; i32 { self.charges }   // proof\n}\n</code></pre>"#,
             r#"<h3>Khai báo và hiện thực</h3>"#,
             r#"<pre><code>fn announce(item: &amp;impl Enchantable) -&gt; String {\n    item.describe()   // works for Wand, Ring, anything signed\n}\n</code></pre>"#,
             r#"<p><code class="kw">trait</code> khai báo chữ ký phương thức, có thể kèm cài đặt mặc định. <code class="kw">impl Trait for Type</code> ký khế ước cho một kiểu cụ thể. Khác interface của Java, Rust cho phép hiện thực trait cho kiểu bạn không sở hữu — miễn là trait hoặc kiểu thuộc crate của bạn (quy tắc orphan).</p>"#,
-            r#"<pre><code>#[derive(Clone)]\nstruct Spell { name: String, mana: i32 }\n\nlet a = Spell { name: \"frost\".into(), mana: 30 };\nlet b = a.clone();     // explicit duplicate; `a` still owns its text\nlet n = 7;\nlet m = n;             // i32 is Copy: silent, `n` still usable\n</code></pre>"#,
+            r#"<pre><code>#[derive(Clone)]\nstruct Spell { name: String, mana: i32 }\n\nlet a = Spell { name: "frost".into(), mana: 30 };\nlet b = a.clone();     // explicit duplicate; `a` still owns its text\nlet n = 7;\nlet m = n;             // i32 is Copy: silent, `n` still usable\n</code></pre>"#,
             r#"<h3>Trait như ràng buộc</h3>"#,
             r#"<pre><code>#[derive(PartialEq, Eq)]\nstruct Rune { glyph: char, tier: i32 }\n\nlet a = Rune { glyph: 'α', tier: 2 };\nlet b = Rune { glyph: 'α', tier: 2 };\nlet same = a == b;     // true — field by field\n</code></pre>"#,
             r#"<p><code class="tp">fn largest&lt;T: PartialOrd&gt;(items: &amp;[T]) -&gt; &amp;T</code> nói: hàm này dùng được với mọi <code class="tp">T</code> so sánh được. Trình biên dịch sinh một bản chuyên biệt cho mỗi kiểu dùng tới — gọi là monomorphization — nên không có chi phí lúc chạy.</p>"#,
@@ -291,9 +291,9 @@ pub const VI_CH06: Article = Article {
             r#"<p>Một mẹo thiết kế: nếu bạn cần một trait chỉ để gọi một phương thức trong test, hãy cân nhắc dùng closure thay thế. Closure là kiểu tổng quát tự nhiên và không cần khai báo gì.</p>"#,
             r#"<pre><code>struct Pair&lt;T&gt; { left: T, right: T }\n\nlet glyphs = Pair { left: 'α', right: 'ω' };\nlet levels = Pair { left: 3, right: 9 };   // same blueprint, other T\n</code></pre>"#,
             r#"<p>Đây là điểm khác biệt cốt lõi với <code class="kw">dyn</code>: tổng quát là <b>tĩnh</b>, biết hết lúc biên dịch, nhanh như code viết tay cho từng kiểu. Cái giá là thời gian biên dịch và kích thước binary tăng theo số kiểu.</p>"#,
-            r#"<pre><code>use std::fmt;\n\nimpl fmt::Display for Wand {\n    fn fmt(&amp;self, f: &amp;mut fmt::Formatter&lt;'_&gt;) -&gt; fmt::Result {\n        write!(f, \"Wand({} charges)\", self.charges)\n    }\n}\n// println!(\"{}\", wand) now speaks politely\n</code></pre>"#,
+            r#"<pre><code>use std::fmt;\n\nimpl fmt::Display for Wand {\n    fn fmt(&amp;self, f: &amp;mut fmt::Formatter&lt;'_&gt;) -&gt; fmt::Result {\n        write!(f, "Wand({} charges)", self.charges)\n    }\n}\n// println!("{}", wand) now speaks politely\n</code></pre>"#,
             r#"<h3>dyn Trait: phân phối động</h3>"#,
-            r#"<pre><code>let shelf: Vec&lt;Box&lt;dyn Enchantable&gt;&gt; = vec![\n    Box::new(Wand { charges: 3 }),\n    Box::new(Staff { runes: 9 }),\n];\nfor item in &amp;shelf {\n    println!(\"{}\", item.describe());  // vtable call at runtime\n}\n</code></pre>"#,
+            r#"<pre><code>let shelf: Vec&lt;Box&lt;dyn Enchantable&gt;&gt; = vec![\n    Box::new(Wand { charges: 3 }),\n    Box::new(Staff { runes: 9 }),\n];\nfor item in &amp;shelf {\n    println!("{}", item.describe());  // vtable call at runtime\n}\n</code></pre>"#,
             r#"<p>Khi cần một danh sách chứa nhiều kiểu khác nhau cùng thoả một trait, dùng <code class="tp">Box&lt;dyn Trait&gt;</code>. Lời gọi phương thức đi qua bảng hàm ảo (vtable) — chậm hơn một chút, nhưng cho phép mở rộng lúc chạy và giữ binary nhỏ.</p>"#,
             r#"<pre><code>fn archive&lt;T, U&gt;(item: T, ledger: U)\nwhere\n    T: Enchantable + Clone,\n    U: fmt::Display,\n{\n    // constraints live here, readable at a glance\n}\n</code></pre>"#,
             r#"<p>Quy tắc chọn: mặc định dùng tổng quát; chỉ dùng <code class="kw">dyn</code> khi thật sự cần tập hợp không đồng nhất hoặc muốn giảm thời gian biên dịch. Nhiều người mới dùng <code class="kw">dyn</code> quá sớm và mất đi lợi ích lớn nhất của Rust.</p>"#,
@@ -312,15 +312,15 @@ pub const VI_CH07: Article = Article {
     title: "Gương Display và Debug",
     paragraphs: &[
             r#"<p>Có hai câu hỏi khác nhau khi in một giá trị: «người dùng cần thấy gì» và «lập trình viên cần thấy gì». Rust trả lời bằng hai trait riêng — <code class="tp">Display</code> và <code class="tp">Debug</code> — và không cho phép lẫn lộn chúng.</p>"#,
-            r#"<pre><code>let coin = 42;\n\nlet label = format!(\"coin = {}\", coin);   // string built in memory\nprintln!(\"{label}\");                     // to stdout\neprintln!(\"warning: {label}\");           // to stderr\n</code></pre>"#,
+            r#"<pre><code>let coin = 42;\n\nlet label = format!("coin = {}", coin);   // string built in memory\nprintln!("{label}");                     // to stdout\neprintln!("warning: {label}");           // to stderr\n</code></pre>"#,
             r#"<h3>Display: dành cho người đọc</h3>"#,
-            r#"<pre><code>let (x, y) = (3, 7);\n\nprintln!(\"{0} + {1} = {0}\", x, y);  // 3 + 7 = 3\nprintln!(\"{x} sits at {y}\");       // inline capture\nprintln!(\"{:&gt;5}|\", x);             // field width 5, right-aligned\n</code></pre>"#,
+            r#"<pre><code>let (x, y) = (3, 7);\n\nprintln!("{0} + {1} = {0}", x, y);  // 3 + 7 = 3\nprintln!("{x} sits at {y}");       // inline capture\nprintln!("{:&gt;5}|", x);             // field width 5, right-aligned\n</code></pre>"#,
             r#"<p>Một chi tiết về hiệu năng: <code class="tp">format!</code> luôn cấp phát một <code class="tp">String</code> mới. Trong đường dẫn nóng, hãy ghi trực tiếp vào bộ đệm bằng <code class="tp">write!</code> thay vì tạo chuỗi trung gian.</p>"#,
-            r#"<pre><code>#[derive(Debug)]\nstruct Relic { name: String, power: u8 }\n\nlet vault = vec![\n    Relic { name: \"rune\".into(), power: 3 },\n    Relic { name: \"gem\".into(), power: 9 },\n];\n\nprintln!(\"{:?}\", vault);   // [Relic { name: \"rune\", power: 3 }, …]\nprintln!(\"{:#?}\", vault);  // pretty: one field per line\n</code></pre>"#,
+            r#"<pre><code>#[derive(Debug)]\nstruct Relic { name: String, power: u8 }\n\nlet vault = vec![\n    Relic { name: "rune".into(), power: 3 },\n    Relic { name: "gem".into(), power: 9 },\n];\n\nprintln!("{:?}", vault);   // [Relic { name: "rune", power: 3 }, …]\nprintln!("{:#?}", vault);  // pretty: one field per line\n</code></pre>"#,
             r#"<p><code class="tp">Display</code> là cái được gọi bởi <code class="tp">{}</code>. Nó không derive được: chỉ bạn biết cách trình bày kiểu của mình cho người dùng. Cài đặt thường chỉ là một lời gọi <code class="tp">write!</code> vào formatter.</p>"#,
-            r#"<pre><code>use std::fmt;\n\nstruct Temperature { celsius: f64 }\n\nimpl fmt::Display for Temperature {\n    fn fmt(&amp;self, f: &amp;mut fmt::Formatter&lt;'_&gt;) -&gt; fmt::Result {\n        write!(f, \"{}°C\", self.celsius)\n    }\n}\n</code></pre>"#,
+            r#"<pre><code>use std::fmt;\n\nstruct Temperature { celsius: f64 }\n\nimpl fmt::Display for Temperature {\n    fn fmt(&amp;self, f: &amp;mut fmt::Formatter&lt;'_&gt;) -&gt; fmt::Result {\n        write!(f, "{}°C", self.celsius)\n    }\n}\n</code></pre>"#,
             r#"<h3>Debug: dành cho lập trình viên</h3>"#,
-            r#"<pre><code>println!(\"{:+}\", 5);      // +5\nprintln!(\"{:08}\", 42);    // 00000042\nprintln!(\"{:b}\", 9);      // 1001\nprintln!(\"{:x}\", 255);    // ff\nprintln!(\"{:o}\", 8);      // 10\nprintln!(\"{:e}\", 1234.5); // 1.2345e3\n</code></pre>"#,
+            r#"<pre><code>println!("{:+}", 5);      // +5\nprintln!("{:08}", 42);    // 00000042\nprintln!("{:b}", 9);      // 1001\nprintln!("{:x}", 255);    // ff\nprintln!("{:o}", 8);      // 10\nprintln!("{:e}", 1234.5); // 1.2345e3\n</code></pre>"#,
             r#"<p>Với log, hãy dùng crate như <code class="tp">tracing</code> hoặc <code class="tp">log</code> thay vì <code class="tp">println!</code>. Chúng cho bạn mức log, cấu trúc, và khả năng tắt trong bản phát hành.</p>"#,
             r#"<p><code class="tp">Debug</code> là cái được gọi bởi <code class="tp">{:?}</code>, và derive được. Nó nên cho thấy cấu trúc bên trong, kể cả những trường người dùng không cần biết. <code class="tp">{:#?}</code> in cùng dữ liệu với thụt lề — công cụ gỡ lỗi mạnh nhất mà bạn có sẵn.</p>"#,
             r#"<p>Nguyên tắc: mọi kiểu công khai nên cài <code class="tp">Debug</code>. Nó gần như miễn phí và là thứ đầu tiên bạn cần khi có sự cố. Thiếu nó, bạn sẽ phải viết code in tay — và đó là lúc bug sinh ra.</p>"#,
@@ -347,17 +347,17 @@ pub const VI_CH08: Article = Article {
             r#"<p>Rust không có ngoại lệ. Lỗi là một giá trị, thường là biến thể <code class="tp">Err</code> của <code class="tp">Result&lt;T, E&gt;</code>. Nghĩa là mọi lời gọi có thể thất bại đều buộc bạn quyết định — không có đường nào để lỗi lặng lẽ đi qua.</p>"#,
             r#"<pre><code>enum Result&lt;T, E&gt; {\n    Ok(T),\n    Err(E),\n}\n\nfn parse_level(text: &amp;str) -&gt; Result&lt;i32, std::num::ParseIntError&gt; {\n    text.parse::&lt;i32&gt;()   // may fail: the type says so up front\n}\n</code></pre>"#,
             r#"<h3>Result là một enum</h3>"#,
-            r#"<pre><code>match parse_level(\"42\") {\n    Ok(level) =&gt; println!(\"welcome, level {level}\"),\n    Err(e) =&gt; println!(\"the scroll is corrupt: {e}\"),\n}\n</code></pre>"#,
+            r#"<pre><code>match parse_level("42") {\n    Ok(level) =&gt; println!("welcome, level {level}"),\n    Err(e) =&gt; println!("the scroll is corrupt: {e}"),\n}\n</code></pre>"#,
             r#"<p><code class="tp">Result&lt;T, E&gt;</code> có đúng hai biến thể: <code class="tp">Ok(T)</code> và <code class="tp">Err(E)</code>. Vì là enum, <code class="kw">match</code> buộc bạn xử lý cả hai. Đây là toàn bộ cơ chế — không có phép thuật nào khác.</p>"#,
-            r#"<pre><code>let good = parse_level(\"42\").unwrap();        // panics if Err\nlet better = parse_level(\"42\").expect(\"level scroll must parse\");\n// panic: level scroll must parse: invalid digit found in string\n</code></pre>"#,
+            r#"<pre><code>let good = parse_level("42").unwrap();        // panics if Err\nlet better = parse_level("42").expect("level scroll must parse");\n// panic: level scroll must parse: invalid digit found in string\n</code></pre>"#,
             r#"<p>Một điểm về <code class="tp">?</code> trong <code class="kw">main</code>: nếu <code class="tp">main</code> trả về <code class="tp">Result&lt;(), E&gt;</code>, bạn dùng được <code class="tp">?</code> ở cấp cao nhất — rất tiện cho công cụ nhỏ.</p>"#,
-            r#"<pre><code>fn read_level(path: &amp;str) -&gt; Result&lt;i32, std::io::Error&gt; {\n    let text = std::fs::read_to_string(path)?;   // Err? return now\n    let level = text.trim().parse::&lt;i32&gt;().ok().ok_or(std::io::Error::new(\n        std::io::ErrorKind::InvalidData, \"bad level\"))?;\n    Ok(level)\n}\n</code></pre>"#,
+            r#"<pre><code>fn read_level(path: &amp;str) -&gt; Result&lt;i32, std::io::Error&gt; {\n    let text = std::fs::read_to_string(path)?;   // Err? return now\n    let level = text.trim().parse::&lt;i32&gt;().ok().ok_or(std::io::Error::new(\n        std::io::ErrorKind::InvalidData, "bad level"))?;\n    Ok(level)\n}\n</code></pre>"#,
             r#"<h3>Toán tử ?</h3>"#,
-            r#"<pre><code>let level = parse_level(user_input).unwrap_or(1);      // default 1\nlet level2 = parse_level(user_input).unwrap_or_else(|e| {\n    println!(\"warn: {e}\");\n    1\n});\n</code></pre>"#,
+            r#"<pre><code>let level = parse_level(user_input).unwrap_or(1);      // default 1\nlet level2 = parse_level(user_input).unwrap_or_else(|e| {\n    println!("warn: {e}");\n    1\n});\n</code></pre>"#,
             r#"<p><code class="tp">?</code> làm hai việc: nếu là <code class="tp">Ok</code>, nó bóc giá trị ra và đi tiếp; nếu là <code class="tp">Err</code>, nó <b>trả về sớm</b> với lỗi đó, sau khi chuyển kiểu qua <code class="tp">From</code>. Đây là lý do hàm dùng <code class="tp">?</code> phải có kiểu trả về là <code class="tp">Result</code>.</p>"#,
-            r#"<pre><code>let level: Result&lt;i32, String&gt; =\n    parse_level(\"7x\").map_err(|e| format!(\"bad scroll: {e}\"));\n</code></pre>"#,
+            r#"<pre><code>let level: Result&lt;i32, String&gt; =\n    parse_level("7x").map_err(|e| format!("bad scroll: {e}"));\n</code></pre>"#,
             r#"<p>Phép chuyển qua <code class="tp">From</code> là chi tiết quan trọng: nếu hàm của bạn trả <code class="tp">Box&lt;dyn Error&gt;</code> hoặc một enum lỗi riêng có cài <code class="tp">From</code>, <code class="tp">?</code> tự đóng gói lỗi con thành lỗi của bạn. Đó là cách lan truyền lỗi mà không mất thông tin.</p>"#,
-            r#"<pre><code>use std::fs;\n\nmatch fs::read_to_string(\"garden.log\") {\n    Ok(text) =&gt; println!(\"{} bytes of gossip\", text.len()),\n    Err(e) if e.kind() == std::io::ErrorKind::NotFound =&gt; {\n        println!(\"no log yet — first visit?\");\n    }\n    Err(e) =&gt; return Err(e),   // everything else: pass upward\n}\n</code></pre>"#,
+            r#"<pre><code>use std::fs;\n\nmatch fs::read_to_string("garden.log") {\n    Ok(text) =&gt; println!("{} bytes of gossip", text.len()),\n    Err(e) if e.kind() == std::io::ErrorKind::NotFound =&gt; {\n        println!("no log yet — first visit?");\n    }\n    Err(e) =&gt; return Err(e),   // everything else: pass upward\n}\n</code></pre>"#,
             r#"<p>Với lỗi từ nhiều nguồn, hãy nhóm theo tầng: lỗi IO, lỗi phân tích, lỗi nghiệp vụ. Mỗi tầng có enum riêng, và tầng trên bọc tầng dưới bằng <code class="tp">From</code>. Cấu trúc này giữ cho thông điệp lỗi có nghĩa.</p>"#,
             r#"<h3>unwrap, expect, và khi nào dùng</h3>"#,
             r#"<p><code class="tp">unwrap</code> panic nếu gặp <code class="tp">Err</code>; <code class="tp">expect</code> panic kèm thông điệp của bạn. Trong code thử nghiệm và trong test, chúng hoàn toàn ổn. Trong thư viện, gần như không bao giờ — vì bạn đang quyết định thay người gọi.</p>"#,
@@ -380,9 +380,9 @@ pub const VI_CH09: Article = Article {
             r#"<p>Rust không cho bạn quản lý bộ nhớ bằng tay, nhưng cũng không giấu nó đi. Thay vào đó nó đưa ra một bộ <b>con trỏ thông minh</b> — mỗi loại trả lời một câu hỏi khác nhau về quyền sở hữu, chia sẻ và thay đổi.</p>"#,
             r#"<pre><code>enum List {\n    Node(i32, Box&lt;List&gt;),\n    Empty,                 // recursion stops here\n}\n</code></pre>"#,
             r#"<p>Một điểm dễ bỏ qua: <code class="tp">Box&lt;T&gt;</code> có thể chuyển thành <code class="tp">Rc&lt;T&gt;</code> mà không sao chép dữ liệu, vì cả hai đều là con trỏ tới cùng một vùng heap. Rust cho phép điều đó qua <code class="tp">From</code>.</p>"#,
-            r#"<pre><code>trait Beast { fn cry(&amp;self) -&gt; String; }\n\nstruct Crab;\nimpl Beast for Crab { fn cry(&amp;self) -&gt; String { \"🦀\".into() } }\n\nlet zoo: Vec&lt;Box&lt;dyn Beast&gt;&gt; = vec![Box::new(Crab)];\nfor b in &amp;zoo { println!(\"{}\", b.cry()); }\n</code></pre>"#,
+            r#"<pre><code>trait Beast { fn cry(&amp;self) -&gt; String; }\n\nstruct Crab;\nimpl Beast for Crab { fn cry(&amp;self) -&gt; String { "🦀".into() } }\n\nlet zoo: Vec&lt;Box&lt;dyn Beast&gt;&gt; = vec![Box::new(Crab)];\nfor b in &amp;zoo { println!("{}", b.cry()); }\n</code></pre>"#,
             r#"<h3>Box: đưa lên heap</h3>"#,
-            r#"<pre><code>let s = Rc::new(RefCell::new(String::from(\"scroll\")));\n\nlet mut w1 = s.borrow_mut();\nw1.push_str(\"!\");\n\nlet r1 = s.borrow();   // ✗ panics: BorrowMutError\n</code></pre>"#,
+            r#"<pre><code>let s = Rc::new(RefCell::new(String::from("scroll")));\n\nlet mut w1 = s.borrow_mut();\nw1.push_str("!");\n\nlet r1 = s.borrow();   // ✗ panics: BorrowMutError\n</code></pre>"#,
             r#"<p>Với <code class="tp">RefCell</code>, hãy nhớ rằng <code class="tp">borrow</code> lồng nhau quá hai tầng là dấu hiệu xấu. Nếu bạn cần điều đó, gần như chắc chắn có cách tách dữ liệu sạch hơn.</p>"#,
             r#"<p><code class="tp">Box&lt;T&gt;</code> giữ giá trị trên heap và chỉ để lại một con trỏ trên ngăn xếp. Dùng khi giá trị quá lớn để chuyển đi chuyển lại, khi cần kiểu đệ quy (như cây), hoặc khi cần <code class="tp">Box&lt;dyn Trait&gt;</code>.</p>"#,
             r#"<p><code class="tp">Cell&lt;T&gt;</code> là người anh em nhẹ hơn của <code class="tp">RefCell</code> cho kiểu <code class="tp">Copy</code>: nó sao chép giá trị ra thay vì cho mượn. Rẻ hơn và không panic.</p>"#,
@@ -411,11 +411,11 @@ pub const VI_CH10: Article = Article {
     title: "Dàn hợp xướng tuyến",
     paragraphs: &[
             r#"<p>Đa tuyến là chỗ Rust toả sáng nhất. Không phải vì nó có API đẹp hơn — mà vì trình biên dịch <b>từ chối</b> những chương trình có thể gây đua dữ liệu. Nếu code biên dịch được, bạn đã loại bỏ một nhóm lỗi mà ngôn ngữ khác chỉ phát hiện lúc chạy.</p>"#,
-            r#"<pre><code>use std::thread;\n\nlet lore = String::from(\"Ferris\");\n\nlet handle = thread::spawn(move || {\n    format!(\"songs of {lore}\")       // lore moved in\n});\nprintln!(\"{}\", handle.join().unwrap());\n</code></pre>"#,
+            r#"<pre><code>use std::thread;\n\nlet lore = String::from("Ferris");\n\nlet handle = thread::spawn(move || {\n    format!("songs of {lore}")       // lore moved in\n});\nprintln!("{}", handle.join().unwrap());\n</code></pre>"#,
             r#"<h3>spawn và join</h3>"#,
-            r#"<pre><code>let mut plans = vec![\"seeds\", \"water\"];\n\nthread::scope(|s| {\n    s.spawn(|| {\n        plans.push(\"sun\");          // &amp;mut borrow, safe inside scope\n        println!(\"{}\", plans.len());\n    });\n    s.spawn(|| println!(\"assistant idle\"));\n});                  // both threads joined here\nprintln!(\"{plans:?}\");\n</code></pre>"#,
+            r#"<pre><code>let mut plans = vec!["seeds", "water"];\n\nthread::scope(|s| {\n    s.spawn(|| {\n        plans.push("sun");          // &amp;mut borrow, safe inside scope\n        println!("{}", plans.len());\n    });\n    s.spawn(|| println!("assistant idle"));\n});                  // both threads joined here\nprintln!("{plans:?}");\n</code></pre>"#,
             r#"<p>Một điểm về <code class="tp">Mutex</code>: <code class="tp">lock()</code> trả về <code class="tp">Result</code> vì khóa có thể bị «đầu độc» nếu một tuyến panic khi đang giữ nó. Trong phần lớn code, <code class="tp">unwrap</code> ở đây chấp nhận được.</p>"#,
-            r#"<pre><code>let (tx, rx) = mpsc::channel::&lt;String&gt;();\nlet rx = Arc::new(Mutex::new(rx));\n\nfor id in 0..3 {\n    let rx = Arc::clone(&amp;rx);\n    thread::spawn(move || loop {\n        match rx.lock().unwrap().recv() {\n            Ok(job) =&gt; println!(\"worker {id}: {job}\"),\n            Err(_) =&gt; break,        // channel closed: exit\n        }\n    });\n}\nfor i in 0..6 { tx.send(format!(\"job #{i}\")).unwrap(); }\ndrop(tx);                            // close the corridor\n</code></pre>"#,
+            r#"<pre><code>let (tx, rx) = mpsc::channel::&lt;String&gt;();\nlet rx = Arc::new(Mutex::new(rx));\n\nfor id in 0..3 {\n    let rx = Arc::clone(&amp;rx);\n    thread::spawn(move || loop {\n        match rx.lock().unwrap().recv() {\n            Ok(job) =&gt; println!("worker {id}: {job}"),\n            Err(_) =&gt; break,        // channel closed: exit\n        }\n    });\n}\nfor i in 0..6 { tx.send(format!("job #{i}")).unwrap(); }\ndrop(tx);                            // close the corridor\n</code></pre>"#,
             r#"<p><code class="tp">thread::spawn</code> nhận một closure và chạy nó trên tuyến mới. Nó trả về <code class="tp">JoinHandle</code>; gọi <code class="tp">.join()</code> để chờ và lấy kết quả. Nếu không join, tuyến vẫn chạy tới hết hoặc tới khi chương trình thoát.</p>"#,
             r#"<h3>move: chuyển quyền vào closure</h3>"#,
             r#"<p>Với dữ liệu chỉ đọc sau khi khởi tạo, <code class="tp">Arc&lt;T&gt;</code> là đủ — không cần khóa. Đây là trường hợp phổ biến nhất và cũng là trường hợp nhanh nhất.</p>"#,
@@ -444,21 +444,21 @@ pub const VI_CH11: Article = Article {
     title: "Kho lưu trữ tệp",
     paragraphs: &[
             r#"<p>Cuối cùng, chương trình phải chạm vào thế giới thật: đọc tệp, ghi tệp, và xử lý mọi thứ có thể sai trên đường. Chương này là nơi <code class="tp">Result</code>, <code class="tp">?</code> và quyền sở hữu gặp nhau trong công việc hằng ngày.</p>"#,
-            r#"<pre><code>use std::fs;\n\nlet scroll = fs::read_to_string(\"garden.txt\")?;\nprintln!(\"{}\", scroll);   // the whole file, one gulp\n</code></pre>"#,
+            r#"<pre><code>use std::fs;\n\nlet scroll = fs::read_to_string("garden.txt")?;\nprintln!("{}", scroll);   // the whole file, one gulp\n</code></pre>"#,
             r#"<h3>Đọc cả tệp</h3>"#,
-            r#"<pre><code>use std::fs;\n\nfs::write(\"garden.txt\", \"planted: 3 ferns\\n\")?;   // create or overwrite\n</code></pre>"#,
+            r#"<pre><code>use std::fs;\n\nfs::write("garden.txt", "planted: 3 ferns\\n")?;   // create or overwrite\n</code></pre>"#,
             r#"<p><code class="tp">fs::read_to_string</code> đọc trọn tệp vào một <code class="tp">String</code> và trả về <code class="tp">Result</code>. Nó tiện cho tệp cấu hình nhỏ. Với tệp lớn, nó nạp tất cả vào bộ nhớ — hãy dùng <code class="tp">BufReader</code> và đọc từng dòng thay vì.</p>"#,
-            r#"<pre><code>use std::fs::File;\n\nlet mut ledger = File::create(\"ledger.txt\")?;   // fresh, truncated\n</code></pre>"#,
+            r#"<pre><code>use std::fs::File;\n\nlet mut ledger = File::create("ledger.txt")?;   // fresh, truncated\n</code></pre>"#,
             r#"<h3>Ghi tệp</h3>"#,
-            r#"<pre><code>use std::io::Write;\n\nlet mut ledger = File::create(\"ledger.txt\")?;\nledger.write_all(b\"day 1: planted ferns\\n\")?;\nledger.write_all(b\"day 2: ferns thrive\\n\")?;\n</code></pre>"#,
+            r#"<pre><code>use std::io::Write;\n\nlet mut ledger = File::create("ledger.txt")?;\nledger.write_all(b"day 1: planted ferns\\n")?;\nledger.write_all(b"day 2: ferns thrive\\n")?;\n</code></pre>"#,
             r#"<p>Một điểm thực dụng: <code class="tp">fs::read_dir</code> không sắp xếp kết quả. Nếu bạn cần thứ tự ổn định — cho test hoặc cho đầu ra — hãy thu thập rồi sắp xếp theo đường dẫn.</p>"#,
-            r#"<pre><code>use std::fs::File;\nuse std::io::{self, BufRead};\n\nlet reader = BufReader::new(File::open(\"garden.log\")?);\nfor line in reader.lines() {\n    let line = line?;\n    println!(\"row: {line}\");\n}\n</code></pre>"#,
+            r#"<pre><code>use std::fs::File;\nuse std::io::{self, BufRead};\n\nlet reader = BufReader::new(File::open("garden.log")?);\nfor line in reader.lines() {\n    let line = line?;\n    println!("row: {line}");\n}\n</code></pre>"#,
             r#"<p><code class="tp">fs::write</code> ghi đè toàn bộ nội dung trong một lời gọi. Với nhiều lần ghi, mở <code class="tp">File</code> và dùng <code class="tp">write_all</code> hoặc <code class="tp">BufWriter</code>. Nhớ rằng ghi có thể thất bại giữa chừng — đĩa đầy, quyền, mạng — nên luôn kiểm tra <code class="tp">Result</code>.</p>"#,
             r#"<pre><code>use std::io::BufRead;\n\nlet mut name = String::new();\nlet bytes = reader.read_line(&amp;mut name)?;   // includes '\\n'\nlet name = name.trim().to_string();         // polite version\n</code></pre>"#,
             r#"<h3>Đường dẫn</h3>"#,
-            r#"<pre><code>use std::fs;\n\nlet meta = fs::metadata(\"garden.txt\")?;\nprintln!(\"{} bytes, file? {}\", meta.len(), meta.is_file());\n</code></pre>"#,
+            r#"<pre><code>use std::fs;\n\nlet meta = fs::metadata("garden.txt")?;\nprintln!("{} bytes, file? {}", meta.len(), meta.is_file());\n</code></pre>"#,
             r#"<p><code class="tp">Path</code> và <code class="tp">PathBuf</code> là kiểu cho đường dẫn, tương ứng <code class="tp">&amp;str</code> và <code class="tp">String</code>. Dùng <code class="tp">Path::join</code> thay vì ghép chuỗi, vì nó biết dấu phân cách của nền tảng và xử lý đúng các trường hợp biên.</p>"#,
-            r#"<pre><code>use std::fs;\n\nif fs::metadata(\"tmp_scroll.txt\").is_ok() {\n    fs::remove_file(\"tmp_scroll.txt\")?;   // gone, no second chances\n}\n</code></pre>"#,
+            r#"<pre><code>use std::fs;\n\nif fs::metadata("tmp_scroll.txt").is_ok() {\n    fs::remove_file("tmp_scroll.txt")?;   // gone, no second chances\n}\n</code></pre>"#,
             r#"<h3>Metadata</h3>"#,
             r#"<p>Khi làm việc với tệp cấu hình, hãy tách việc đọc khỏi việc phân tích: đọc ra chuỗi, rồi phân tích. Hai bước riêng cho hai loại lỗi riêng, và thông điệp sẽ rõ hơn nhiều.</p>"#,
             r#"<p><code class="tp">fs::metadata</code> cho kích thước, thời gian sửa, và loại tệp mà không mở nội dung. <code class="tp">fs::read_dir</code> liệt kê thư mục và trả về iterator các <code class="tp">Result</code> — vì một mục có thể không đọc được trong khi những mục khác vẫn ổn.</p>"#,
