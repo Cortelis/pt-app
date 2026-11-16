@@ -48,5 +48,27 @@
     <a href="/{{ game.slug }}/codex?lang={{ lang }}" class="quest-btn-link">📖 {{ codex_heading }}</a>
   </footer>
 
+  <!-- Chapter navigation: prev / all / next — the same control the chapter
+       page carries, so reading an article never dead-ends. -->
+  <nav class="chapter-nav-row" aria-label="Chapters">
+    {% if prev_chapter %}
+      <a href="/{{ game.slug }}/adventures/{{ prev_chapter.id }}?lang={{ lang }}" class="chapter-nav-btn prev">
+        {{ prev_chapter.icon }}{{ translation.prev_chapter }}
+      </a>
+    {% else %}
+      <span></span>
+    {% endif %}
+    <a href="/{{ game.slug }}/adventures?lang={{ lang }}" class="chapter-nav-btn home">
+      {{ translation.back_to_chapters }}
+    </a>
+    {% if next_chapter %}
+      <a href="/{{ game.slug }}/adventures/{{ next_chapter.id }}?lang={{ lang }}" class="chapter-nav-btn next">
+        {{ translation.next_chapter }} {{ next_chapter.icon }}
+      </a>
+    {% else %}
+      <span></span>
+    {% endif %}
+  </nav>
+
 </div>
 {% endblock %}

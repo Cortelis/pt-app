@@ -875,15 +875,28 @@
     filter: drop-shadow(0 4px 8px rgba(244, 114, 182, 0.25));
   }
 
+  /* Five chips in a 3 + 2 pile. The fixed width is what forces the wrap
+     after the third chip; `justify-content: center` then centres the pair
+     underneath, so the group reads as one tidy block on phones too. */
+  .lang-bubbles {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: center;
+    gap: 0.5rem;
+    width: calc(3 * 40px + 2 * 0.5rem + 1px);
+  }
+
   .lang-bubble {
     flex: none;
-    width: 46px;
-    height: 46px;
+    width: 40px;
+    height: 40px;
     display: grid;
     place-items: center;
     border-radius: var(--radius-md);
     font-weight: 800;
-    font-size: 0.95rem;
+    font-size: 0.82rem;
     border: 1.5px solid var(--border-color);
     background: var(--bg-surface);
     color: var(--text-primary);
@@ -892,6 +905,8 @@
   .lb-en { color: #38bdf8; border-color: rgba(56, 189, 248, 0.45); }
   .lb-ru { color: #a78bfa; border-color: rgba(167, 139, 250, 0.45); animation-delay: -1.1s; }
   .lb-ko { color: #f472b6; border-color: rgba(244, 114, 182, 0.45); animation-delay: -2.2s; }
+  .lb-zh { color: #fbbf24; border-color: rgba(251, 191, 36, 0.45); animation-delay: -0.6s; }
+  .lb-vi { color: #34d399; border-color: rgba(52, 211, 153, 0.45); animation-delay: -1.7s; }
 
   .langs-text { min-width: 220px; flex: 1; }
   .langs-title { font-size: 1.02rem; font-weight: 700; margin-bottom: 0.25rem; }

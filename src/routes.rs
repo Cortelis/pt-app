@@ -367,6 +367,32 @@ fn chapter_by_number(kind: GameKind, number: u8) -> Option<&'static dyn ChapterL
     }
 }
 
+/// Neighbouring chapters of `chapter` inside the same game. The chapter page
+/// and the codex article page share one prev / all / next navigation, so the
+/// lookup lives in one place.
+fn chapter_nav(
+    kind: GameKind,
+    chapter: &dyn ChapterLike,
+    lang: &str,
+) -> (Option<NavChapterView>, Option<NavChapterView>) {
+    let view = |c: &'static dyn ChapterLike| NavChapterView {
+        id: c.id(),
+        icon: c.icon(),
+        title: c.title(lang).to_string(),
+    };
+    let prev = if chapter.number() > 1 {
+        chapter_by_number(kind, chapter.number() - 1).map(view)
+    } else {
+        None
+    };
+    let next = if (chapter.number() as usize) < chapter_count(kind) {
+        chapter_by_number(kind, chapter.number() + 1).map(view)
+    } else {
+        None
+    };
+    (prev, next)
+}
+
 fn chapter_count(kind: GameKind) -> usize {
     match kind {
         GameKind::Rust => quests::CHAPTERS.len(),
@@ -1132,24 +1158,7 @@ async fn render_game_chapter(
     let total_count = quests_view.len();
     let progress_percent = games::percent_of(done_count, total_count);
 
-    let prev_chapter = if chapter.number() > 1 {
-        chapter_by_number(kind, chapter.number() - 1).map(|c| NavChapterView {
-            id: c.id(),
-            icon: c.icon(),
-            title: c.title(&lang).to_string(),
-        })
-    } else {
-        None
-    };
-    let next_chapter = if (chapter.number() as usize) < chapter_count(kind) {
-        chapter_by_number(kind, chapter.number() + 1).map(|c| NavChapterView {
-            id: c.id(),
-            icon: c.icon(),
-            title: c.title(&lang).to_string(),
-        })
-    } else {
-        None
-    };
+    let (prev_chapter, next_chapter) = chapter_nav(kind, chapter, &lang);
 
     let ctx = {
         let mut ctx = tera::Context::new();
@@ -1464,6 +1473,8 @@ async fn render_game_article(
         GameKind::Golang => golang::CODEX_TITLE.get(&lang).to_string(),
     };
 
+    let (prev_chapter, next_chapter) = chapter_nav(kind, chapter, &lang);
+
     let ctx = {
         let mut ctx = tera::Context::new();
         ctx.insert("lang", &lang);
@@ -1478,6 +1489,8 @@ async fn render_game_article(
         ctx.insert("paragraphs", &paragraphs);
         ctx.insert("has_article", &has_art);
         ctx.insert("codex_heading", &codex_heading);
+        ctx.insert("prev_chapter", &prev_chapter);
+        ctx.insert("next_chapter", &next_chapter);
         ctx.insert("version", config::VERSION);
         ctx
     };

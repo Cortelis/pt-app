@@ -14,8 +14,69 @@ document.addEventListener('DOMContentLoaded', () => {
   initLigaturePlayground();
   initAccountUI();
   initRecoveryUI();
+  initPasswordToggles();
   showPendingSignInNotice();
 });
+
+/* -------------------------------------------------------------
+ * Password visibility toggles
+ * Every password field gets a small eye on its right edge. The eye is
+ * injected here instead of living in the templates, so a browser with JS
+ * disabled shows a plain field rather than a dead button.
+ * ------------------------------------------------------------- */
+
+let EYE_BTNS = [];
+const PW_EYE_SVG = `
+  <svg class="pw-eye-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path class="pw-eye-lid" d="M2.8 12.3c2.7-4.2 5.8-6.3 9.2-6.3s6.5 2.1 9.2 6.3c-2.7 4.2-5.8 6.3-9.2 6.3s-6.5-2.1-9.2-6.3Z"/>
+    <circle class="pw-eye-pupil" cx="12" cy="12.2" r="3.2"/>
+    <circle class="pw-eye-glint" cx="13.2" cy="10.9" r="1.05"/>
+    <path class="pw-eye-lash" d="M3.1 7.6 1.8 6.2M20.9 7.6l1.3-1.4"/>
+    <path class="pw-eye-slash" d="M4.2 19.8 19.8 4.2"/>
+  </svg>`;
+
+function initPasswordToggles() {
+  document.querySelectorAll('input[type="password"]').forEach((input) => {
+    if (input.closest('.pw-field')) return;
+
+    const field = document.createElement('span');
+    field.className = 'pw-field';
+    input.parentNode.insertBefore(field, input);
+    field.appendChild(input);
+
+    const eye = document.createElement('button');
+    EYE_BTNS.push(eye);
+    eye.type = 'button';
+    eye.className = 'pw-eye';
+    eye.setAttribute('aria-label', 'Show password');
+    eye.setAttribute('aria-pressed', 'false');
+    eye.innerHTML = PW_EYE_SVG;
+    field.appendChild(eye);
+
+    eye.addEventListener('click', (event) => {
+      // The field sits inside a <label>: without this the label would also
+      // re-activate the input and steal the interaction.
+      event.preventDefault();
+      event.stopPropagation();
+
+      const reveal = input.type === 'password';
+      input.type = reveal ? 'text' : 'password';
+      eye.classList.toggle('is-visible', reveal);
+      eye.setAttribute('aria-pressed', reveal ? 'true' : 'false');
+      eye.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
+
+      // Re-add the class so rapid clicks restart the blink instead of
+      // being swallowed by an animation that is already running.
+      eye.classList.remove('pw-blink');
+      void eye.offsetWidth;
+      eye.classList.add('pw-blink');
+
+      input.focus({ preventScroll: true });
+    });
+
+    eye.addEventListener('animationend', () => eye.classList.remove('pw-blink'));
+  });
+}
 
 /**
  * The register form doubles as a sign-in form: if the email already belongs to
@@ -124,6 +185,7 @@ function initFairyCursor() {
   // Only enable on pointer-fine devices (desktop mouse)
   if (window.matchMedia('(pointer: coarse)').matches) return;
 
+  let target;
   const cursor = document.createElement('div');
   cursor.className = 'fairy-cursor';
   cursor.innerHTML = '<div class="fairy-orb"></div>';
@@ -138,17 +200,22 @@ function initFairyCursor() {
   window.addEventListener('mousemove', (e) => {
     mouseX = e.clientX;
     mouseY = e.clientY;
+    target = e.target;
+    console.debug(EYE_BTNS.some((e) => e.contains(target)));
   });
 
   // Smooth lerp trailing loop
   function renderCursor() {
     cursorX += Math.trunc((mouseX - cursorX)) * .375;
     cursorY += Math.trunc((mouseY - cursorY)) * .375;
-    cursor.style.transform = `translate3d(
-      calc(${cursorX}px - var(--radius--fairy-cursor)),
-      calc(${cursorY}px - var(--radius--fairy-cursor)), 0)
-      scale(${isHovered ? 1.5 : 1}
-    )`;
+    cursor.style.transform = `
+      translate3d(
+        calc(${cursorX}px - var(--radius--fairy-cursor)),
+        calc(${cursorY}px - var(--radius--fairy-cursor)), 0
+      ) scale(
+        ${isHovered ? (EYE_BTNS.some((e) => e.contains(target)) ? 0.1 : .5) : 1}
+      )
+    `;
     requestAnimationFrame(renderCursor);
   }
   renderCursor();

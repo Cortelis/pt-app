@@ -939,3 +939,181 @@
 }
 
 
+
+/* ============================================================
+   Prev / all / next chapter navigation
+   Shared by the chapter page and the codex article page, so it
+   lives in the global stylesheet instead of adventures.css.
+   ============================================================ */
+.chapter-nav-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  padding-bottom: 1rem;
+}
+
+.chapter-nav-btn {
+  justify-self: center;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--accent-primary);
+  text-decoration: none;
+  padding: 0.6rem 1.1rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-full);
+  transition: all var(--transition-normal);
+}
+
+.chapter-nav-btn:hover {
+  border-color: var(--border-focus);
+  transform: translateY(-2px);
+}
+
+/* Phones: three pills side by side squeeze the labels into three lines, so
+   they become a readable stack. Empty placeholders must not leave holes. */
+@media (max-width: 560px) {
+  .chapter-nav-row {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+  .chapter-nav-row > span:empty {
+    display: none;
+  }
+  .chapter-nav-btn {
+    width: 100%;
+    padding: 0.7rem 1rem;
+  }
+}
+
+/* ============================================================
+   Password visibility toggle (JS-injected, see initPasswordToggles)
+   The wrapper keeps the eye pinned to the right edge of the field
+   while the input keeps its own width.
+   ============================================================ */
+.pw-field {
+  position: relative;
+  display: block;
+}
+
+.pw-field > .input-field {
+  width: 100%;
+  /* Room for the eye so long passwords never slide under it. */
+  padding-right: 2.75rem;
+}
+
+.pw-eye {
+  position: absolute;
+  right: 0.4rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: 50%;
+  transition: color var(--transition-normal), background-color var(--transition-normal),
+    transform var(--transition-normal);
+}
+
+.pw-eye:hover {
+  color: var(--accent-primary);
+  background: rgba(244, 114, 182, 0.1);
+  transform: translateY(-50%) scale(1.08);
+}
+
+.pw-eye:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.pw-eye-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  display: block;
+  overflow: visible;
+}
+
+.pw-eye-lid {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.55;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.pw-eye-pupil {
+  fill: currentColor;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Sparkle in the pupil: always white, so it reads as a highlight on both
+   themes (the pupil itself follows currentColor). */
+.pw-eye-glint {
+  fill: #ffffff;
+  opacity: 0.85;
+  transition: opacity var(--transition-normal);
+}
+
+.pw-eye-lash {
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+/* Shown only while the password is visible: "click to hide". */
+.pw-eye-slash {
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  opacity: 0;
+  transform: scale(0.85);
+  transform-origin: 12px 12px;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.pw-eye.is-visible .pw-eye-slash {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.pw-eye.is-visible .pw-eye-glint {
+  opacity: 0;
+}
+
+/* A quick, cute blink on every press. */
+.pw-eye.pw-blink .pw-eye-lid {
+  animation: pw-lid-blink 0.34s cubic-bezier(0.3, 0.8, 0.4, 1);
+}
+
+.pw-eye.pw-blink .pw-eye-pupil {
+  animation: pw-pupil-blink 0.34s cubic-bezier(0.3, 0.8, 0.4, 1);
+}
+
+@keyframes pw-lid-blink {
+  0%, 100% { transform: scaleY(1); }
+  45%      { transform: scaleY(0.12); }
+}
+
+@keyframes pw-pupil-blink {
+  0%, 100% { transform: scale(1); }
+  45%      { transform: scale(0.55); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pw-eye.pw-blink .pw-eye-lid,
+  .pw-eye.pw-blink .pw-eye-pupil {
+    animation: none;
+  }
+  .pw-eye-slash {
+    transition: none;
+  }
+}

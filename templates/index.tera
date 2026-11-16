@@ -355,9 +355,13 @@
         {% include "partials/fg_pixel.tera" %}
       </svg>
     </div>
-    <div class="lang-bubble lb-en">EN</div>
-    <div class="lang-bubble lb-ru">RU</div>
-    <div class="lang-bubble lb-ko">한</div>
+    <div class="lang-bubbles">
+      <div class="lang-bubble lb-en">EN</div>
+      <div class="lang-bubble lb-ru">RU</div>
+      <div class="lang-bubble lb-ko">한</div>
+      <div class="lang-bubble lb-zh">中</div>
+      <div class="lang-bubble lb-vi">VI</div>
+    </div>
     <div class="langs-text">
       <h3 class="langs-title">{{ translation.home_langs_title }}</h3>
       <p class="langs-desc">{{ translation.home_langs_desc }}</p>

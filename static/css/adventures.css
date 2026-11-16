@@ -720,40 +720,8 @@
   }
 }
 
-/* --- Prev / home / next chapter navigation --- */
-.chapter-nav-row {
-  display: grid;
-  align-items: center;
-  /*justify-content: space-between;*/
-  /*gap: 0.75rem;*/
-  /*flex-wrap: wrap;*/
-  grid-template-columns: repeat(3, 1fr);
-  padding-bottom: 1rem;
-  .chapter-nav-btn {
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: var(--accent-primary);
-    text-decoration: none;
-    padding: 0.6rem 1.1rem;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-full);
-    transition: all var(--transition-normal);
-    &:hover {
-      border-color: var(--border-focus);
-      transform: translateY(-2px);
-    }
-    &.prev {
-      justify-self: center;
-    }
-    &.home {
-      justify-self: center;
-    }
-    &.next {
-      justify-self: center;
-    }
-  }
-}
+/* Prev / all / next chapter navigation now lives in layout.css — it is
+   shared by the chapter page and the codex article page. */
 
 /* --- Deep-dive codex article teaser on the chapter page --- */
 .chapter-article-teaser {
