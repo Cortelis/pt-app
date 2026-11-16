@@ -98,6 +98,7 @@ pub const VI: Translation = Translation {
     auth_forgot_password: "Quên mật khẩu?",
     auth_email_sent_multi_hint: "Yêu cầu mã nhiều lần? Hãy luôn dùng mã trong email mới nhất — các mã trước đó tự động hết hiệu lực.",
     auth_guest_progress_note: "XP và nhiệm vụ của khách không được chuyển sang tài khoản mới — tài khoản bắt đầu khu vườn riêng. Hãy hoàn thành nhiệm vụ hiện tại trước, hoặc đăng ký sau.",
+    auth_signed_in_notice: "Email này đã có khu vườn — bạn đã được đăng nhập vào tài khoản cũ. Biệt danh vừa nhập không được áp dụng.",
     nav_home: "Trang chủ",
     nav_adventures: "Bản đồ phiêu lưu",
     nav_codex: "Codex",

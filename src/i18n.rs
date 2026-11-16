@@ -100,6 +100,9 @@ pub struct Translation {
     pub auth_email_sent_multi_hint: &'static str,
     /// Warning under the registration form: guest XP is not transferred.
     pub auth_guest_progress_note: &'static str,
+    /// Toast after the register form recognised an existing account (email +
+    /// correct password) and signed the player in instead of creating one.
+    pub auth_signed_in_notice: &'static str,
     // Navigation (MPA)
     pub nav_home: &'static str,
     pub nav_adventures: &'static str,
@@ -428,6 +431,7 @@ pub const TRANSLATIONS: &[Translation] = &[
         auth_forgot_password: "Forgot password?",
         auth_email_sent_multi_hint: "Requested the code several times? Always use the code from the NEWEST email — previous codes are invalidated automatically.",
         auth_guest_progress_note: "Guest XP and quests are not transferred to the new account — it starts its own garden. Finish the quest you are on first, or register later.",
+        auth_signed_in_notice: "This email already had a garden — you are signed in. The nickname you typed was not applied.",
         nav_home: "Home",
         nav_adventures: "Adventure Map",
         nav_codex: "Knowledge Codex",
@@ -1265,6 +1269,7 @@ pub const TRANSLATIONS: &[Translation] = &[
         auth_forgot_password: "Забыли пароль?",
         auth_email_sent_multi_hint: "Запрашивали код несколько раз? Всегда используйте код из САМОГО СВЕЖЕГО письма — предыдущие коды гасятся автоматически.",
         auth_guest_progress_note: "Гостевой XP и пройденные квесты не переносятся в новый аккаунт — у него свой сад. Сначала закончи текущий квест или зарегистрируйся позже.",
+        auth_signed_in_notice: "Этот email уже был в саду — вы вошли в существующий аккаунт. Введённый никнейм не применён.",
         nav_home: "Главная",
         nav_adventures: "Карта Приключений",
         nav_codex: "Кодекс Знаний",
@@ -2101,6 +2106,7 @@ pub const TRANSLATIONS: &[Translation] = &[
         auth_forgot_password: "비밀번호를 잊으셨나요?",
         auth_email_sent_multi_hint: "코드를 여러 번 요청하셨나요? 항상 가장 최근 이메일의 코드를 사용하세요 — 이전 코드는 자동으로 무효화됩니다.",
         auth_guest_progress_note: "게스트 XP와 완료한 퀘스트는 새 계정으로 이전되지 않습니다. 새 계정은 자기 정원에서 시작합니다. 지금 하는 퀘스트를 먼저 끝내거나 나중에 가입하세요.",
+        auth_signed_in_notice: "이 이메일에는 이미 정원이 있습니다 — 기존 계정으로 로그인했습니다. 입력한 닉네임은 적용되지 않았습니다.",
         nav_home: "홈",
         nav_adventures: "모험 지도",
         nav_codex: "지식 코덱스",

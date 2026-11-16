@@ -98,6 +98,7 @@ pub const ZH: Translation = Translation {
     auth_forgot_password: "忘记密码？",
     auth_email_sent_multi_hint: "多次请求验证码？请始终使用最新一封邮件中的验证码——之前的验证码会自动失效。",
     auth_guest_progress_note: "访客经验与已完成任务不会转移到新账号——新账号从自己的花园开始。请先完成当前任务，或稍后注册。",
+    auth_signed_in_notice: "这个邮箱已经有花园了——已直接登录原账号，你输入的昵称未生效。",
     nav_home: "首页",
     nav_adventures: "冒险地图",
     nav_codex: "知识秘典",

@@ -23,7 +23,9 @@ pub struct User {
     pub email: String,
     /// Non-unique display name (chosen at registration, editable in /account).
     pub nickname: Option<String>,
-    pub password_hash: Option<String>,
+    /// Argon2id PHC string. NOT NULL in the schema: every account is entered
+    /// with a password, there is no external provider any more.
+    pub password_hash: String,
     pub email_verified: bool,
 }
 
@@ -34,13 +36,16 @@ pub struct User {
 /// Apply auth-specific migrations (users, email_confirmations and the
 /// nullable `user_id` column on `user_sessions`).
 pub async fn apply_auth_migrations(pool: &SqlitePool) -> Result<(), sqlx::Error> {
-    // Users table (nickname is NOT unique — it's a display name)
+    // Users table (nickname is NOT unique — it's a display name).
+    // `password_hash` is NOT NULL: there is no external identity provider any
+    // more, so an account without a password would be an account nobody can
+    // ever enter.
     sqlx::query(
         "CREATE TABLE IF NOT EXISTS users (
             id               INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
             email            TEXT    UNIQUE NOT NULL,
             nickname         TEXT,
-            password_hash    TEXT,
+            password_hash    TEXT    NOT NULL,
             email_verified   INTEGER NOT NULL DEFAULT 0,
             created_at       TEXT    NOT NULL,
             last_login_at    TEXT    NOT NULL
@@ -58,6 +63,68 @@ pub async fn apply_auth_migrations(pool: &SqlitePool) -> Result<(), sqlx::Error>
         sqlx::query("ALTER TABLE users ADD COLUMN nickname TEXT")
             .execute(pool)
             .await?;
+    }
+
+    // ---- OAuth era removal ------------------------------------------------
+    // Google sign-in is gone for good. It left an `oauth_states` table and a
+    // nullable `google_sub` column behind; both are dead weight now. Worse,
+    // the nullable `password_hash` allowed "accounts" that could only ever be
+    // entered through an external provider. Drop the table, drop the column
+    // and make the hash mandatory so that shape cannot come back.
+    sqlx::query("DROP TABLE IF EXISTS oauth_states").execute(pool).await?;
+
+    let mut has_google_sub = false;
+    let mut hash_is_nullable = false;
+    for row in sqlx::query("PRAGMA table_info(users)").fetch_all(pool).await? {
+        let name: String = row.try_get("name")?;
+        let notnull: i64 = row.try_get("notnull")?;
+        if name == "google_sub" {
+            has_google_sub = true;
+        }
+        if name == "password_hash" && notnull == 0 {
+            hash_is_nullable = true;
+        }
+    }
+
+    if has_google_sub || hash_is_nullable {
+        // SQLite cannot add NOT NULL in place, so rebuild the table (one row
+        // per account, and nothing references it with a foreign key).
+        // A row with no hash could never authenticate — drop it rather than
+        // carry a ghost account forward.
+        let mut tx = pool.begin().await?;
+        sqlx::query("DROP TABLE IF EXISTS users_rebuilt")
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query("DELETE FROM users WHERE password_hash IS NULL OR password_hash = ''")
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query(
+            "CREATE TABLE users_rebuilt (
+                id               INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                email            TEXT    UNIQUE NOT NULL,
+                nickname         TEXT,
+                password_hash    TEXT    NOT NULL,
+                email_verified   INTEGER NOT NULL DEFAULT 0,
+                created_at       TEXT    NOT NULL,
+                last_login_at    TEXT    NOT NULL
+            )",
+        )
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query(
+            "INSERT INTO users_rebuilt
+                 (id, email, nickname, password_hash, email_verified, created_at, last_login_at)
+             SELECT id, email, nickname, password_hash, email_verified, created_at, last_login_at
+             FROM users",
+        )
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query("DROP TABLE users").execute(&mut *tx).await?;
+        sqlx::query("ALTER TABLE users_rebuilt RENAME TO users")
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+        tracing::info!("users table rebuilt: google_sub dropped, password_hash now NOT NULL");
     }
 
     // Email confirmation codes.
@@ -176,7 +243,7 @@ pub async fn apply_auth_migrations(pool: &SqlitePool) -> Result<(), sqlx::Error>
 pub async fn create_verified_user(
     pool: &SqlitePool,
     email: &str,
-    password_hash: Option<&str>,
+    password_hash: &str,
     nickname: Option<&str>,
 ) -> Result<i64, sqlx::Error> {
     let now = Utc::now().to_rfc3339();
@@ -220,7 +287,7 @@ pub async fn find_user_by_email(pool: &SqlitePool, email: &str) -> Result<Option
             id: r.try_get::<i64, _>("id")?,
             email: r.try_get::<String, _>("email")?,
             nickname: r.try_get::<Option<String>, _>("nickname")?,
-            password_hash: r.try_get::<Option<String>, _>("password_hash")?,
+            password_hash: r.try_get::<String, _>("password_hash")?,
             email_verified: r.try_get::<i64, _>("email_verified")? != 0,
         }))
     } else { Ok(None) }
@@ -243,7 +310,7 @@ pub async fn get_session_user(pool: &SqlitePool, session_id: &str) -> Result<Opt
             id: r.try_get::<i64, _>("id")?,
             email: r.try_get::<String, _>("email")?,
             nickname: r.try_get::<Option<String>, _>("nickname")?,
-            password_hash: r.try_get::<Option<String>, _>("password_hash")?,
+            password_hash: r.try_get::<String, _>("password_hash")?,
             email_verified: r.try_get::<i64, _>("email_verified")? != 0,
         }))
     } else { Ok(None) }

@@ -54,6 +54,35 @@ fn api_ok() -> Response {
     Json(json!({ "ok": true })).into_response()
 }
 
+/// Issue a FRESH account session for `user_id`, link it to the account and
+/// return the response that carries the cookie. Shared by `login` and by the
+/// "this email already exists + correct password" path of `register` — both
+/// are the same act from the player's point of view: proving ownership of an
+/// account and stepping into it. A fresh session is always created; the
+/// caller's guest cookie (and its progress) is never reused.
+async fn sign_in_user(state: &AppState, user_id: i64) -> Response {
+    let (new_sid, _stats) = match db::get_or_create_session(&state.db, None).await {
+        Ok(pair) => pair,
+        Err(e) => {
+            tracing::error!("get_or_create_session error: {e}");
+            return api_err(StatusCode::INTERNAL_SERVER_ERROR, "Database error. Please try again.");
+        }
+    };
+    if let Err(e) = db_auth::link_session_to_user(&state.db, &new_sid, user_id).await {
+        tracing::error!("link_session_to_user error: {e}");
+        return api_err(StatusCode::INTERNAL_SERVER_ERROR, "Database error. Please try again.");
+    }
+    if let Err(e) = db_auth::update_last_login(&state.db, user_id).await {
+        tracing::error!("update_last_login error: {e}");
+    }
+
+    // `signed_in` tells the register modal to reload instead of asking for a
+    // confirmation code; the login modal ignores it.
+    let mut resp = Json(json!({ "ok": true, "signed_in": true })).into_response();
+    resp.headers_mut().insert(header::SET_COOKIE, make_session_cookie(&new_sid));
+    resp
+}
+
 /// `{ok: false, error: "…"}` — shown verbatim in the modal error boxes.
 fn api_err(status: StatusCode, msg: &str) -> Response {
     (status, Json(json!({ "ok": false, "error": msg }))).into_response()
@@ -136,12 +165,29 @@ pub async fn register_handler(
         return api_err(StatusCode::BAD_REQUEST, "Password must be at least 8 characters.");
     }
 
-    // Already a live account? -> refuse. A leftover UNVERIFIED row from an
-    // abandoned earlier attempt is silently replaced (no session can be
-    // linked to it, so nothing else is lost).
+    // Already a live account? Then this is a sign-in attempt in disguise: if
+    // the password matches that account we sign the person in right away
+    // (no dead end, no email spent), otherwise we say the address is taken.
+    // A leftover UNVERIFIED row from an abandoned earlier attempt is silently
+    // replaced (no session can be linked to it, so nothing else is lost).
     match db_auth::find_user_by_email(&state.db, &email).await {
         Ok(Some(u)) if u.email_verified => {
-            return api_err(StatusCode::CONFLICT, "This email is already registered. Try signing in instead.");
+            match auth::verify_password_async(password.to_string(), u.password_hash.clone()).await {
+                Ok(true) => {
+                    tracing::info!("register: {email} already existed — signing in instead");
+                    return sign_in_user(&state, u.id).await;
+                }
+                Ok(false) => {
+                    return api_err(
+                        StatusCode::CONFLICT,
+                        "This email is already registered. Enter that account's password to sign in, or use a different email.",
+                    );
+                }
+                Err(e) => {
+                    tracing::error!("verify_password error: {e}");
+                    return api_err(StatusCode::INTERNAL_SERVER_ERROR, "Could not verify the password.");
+                }
+            }
         }
         Ok(Some(_)) => {
             if let Err(e) = db_auth::delete_unverified_user(&state.db, &email).await {
@@ -230,8 +276,14 @@ pub async fn verify_email_handler(
         return api_err(StatusCode::INTERNAL_SERVER_ERROR, "Database error. Please try again.");
     }
 
+    // Only a registration code carries the password hash. Anything else
+    // (recovery, email change) can never plant an account.
+    let Some(password_hash) = confirmed.password_hash.as_deref() else {
+        return api_err(StatusCode::BAD_REQUEST, "Invalid or expired code. Use the code from the newest email.");
+    };
+
     let user_id = match db_auth::create_verified_user(
-        &state.db, &email, confirmed.password_hash.as_deref(), confirmed.nickname.as_deref(),
+        &state.db, &email, password_hash, confirmed.nickname.as_deref(),
     ).await {
         Ok(id) => id,
         Err(e) => {
@@ -312,19 +364,16 @@ pub async fn login_handler(
             return api_err(StatusCode::INTERNAL_SERVER_ERROR, "Database error. Please try again.");
         }
     };
-    // One generic message for "unknown email", "wrong password" and "legacy
-    // unverified account": the previous wording let anyone enumerate which
-    // addresses have accounts.
+    // One generic message for "unknown email", "wrong password" and an
+    // unverified account: the wording must not tell anyone which addresses
+    // have accounts.
     let Some(user) = user else {
-        return api_err(StatusCode::BAD_REQUEST, "Invalid email or password.");
-    };
-    let Some(hash) = user.password_hash.as_deref() else {
         return api_err(StatusCode::BAD_REQUEST, "Invalid email or password.");
     };
     if !user.email_verified {
         return api_err(StatusCode::BAD_REQUEST, "Invalid email or password.");
     }
-    match auth::verify_password_async(password.to_string(), hash.to_string()).await {
+    match auth::verify_password_async(password.to_string(), user.password_hash.clone()).await {
         Ok(true) => {}
         Ok(false) => return api_err(StatusCode::BAD_REQUEST, "Invalid email or password."),
         Err(e) => {
@@ -334,24 +383,7 @@ pub async fn login_handler(
     }
 
     // Login is ALWAYS a fresh account session — never a reused guest one.
-    let (new_sid, _stats) = match db::get_or_create_session(&state.db, None).await {
-        Ok(pair) => pair,
-        Err(e) => {
-            tracing::error!("get_or_create_session error: {e}");
-            return api_err(StatusCode::INTERNAL_SERVER_ERROR, "Database error. Please try again.");
-        }
-    };
-    if let Err(e) = db_auth::link_session_to_user(&state.db, &new_sid, user.id).await {
-        tracing::error!("link_session_to_user error: {e}");
-        return api_err(StatusCode::INTERNAL_SERVER_ERROR, "Database error. Please try again.");
-    }
-    if let Err(e) = db_auth::update_last_login(&state.db, user.id).await {
-        tracing::error!("update_last_login error: {e}");
-    }
-
-    let mut resp = api_ok();
-    resp.headers_mut().insert(header::SET_COOKIE, make_session_cookie(&new_sid));
-    resp
+    sign_in_user(&state, user.id).await
 }
 
 // ---------------------------------------------------------------------------
@@ -667,6 +699,10 @@ pub async fn account_nickname_handler(
 #[derive(Debug, Deserialize)]
 pub struct EmailChangeRequest {
     pub new_email: String,
+    /// Re-authentication: changing the login address is a sensitive act, so a
+    /// stolen session cookie alone must not be enough to move the account to
+    /// an attacker-controlled mailbox.
+    pub current_password: String,
 }
 
 pub async fn account_email_request_handler(
@@ -685,6 +721,18 @@ pub async fn account_email_request_handler(
     }
     if new_email.eq_ignore_ascii_case(&user.email) {
         return api_err(StatusCode::BAD_REQUEST, "This is already your email.");
+    }
+
+    // Password first: without it this endpoint would double as a probe for
+    // which addresses are registered, and a hijacked session could redirect
+    // the account's recovery to another mailbox.
+    match auth::verify_password_async(payload.current_password.trim().to_string(), user.password_hash.clone()).await {
+        Ok(true) => {}
+        Ok(false) => return api_err(StatusCode::BAD_REQUEST, "The current password is incorrect."),
+        Err(e) => {
+            tracing::error!("verify_password error: {e}");
+            return api_err(StatusCode::INTERNAL_SERVER_ERROR, "Could not verify the password.");
+        }
     }
 
     // Uniqueness is checked twice: here (friendly error) and at the DB
@@ -817,11 +865,7 @@ pub async fn account_password_handler(
         return api_err(StatusCode::BAD_REQUEST, "The new password must be at least 8 characters.");
     }
 
-    let Some(hash) = user.password_hash.as_deref() else {
-        return api_err(StatusCode::BAD_REQUEST,
-            "This account has no password to verify. Recover it via email instead.");
-    };
-    match auth::verify_password_async(old_password.to_string(), hash.to_string()).await {
+    match auth::verify_password_async(old_password.to_string(), user.password_hash.clone()).await {
         Ok(true) => {}
         Ok(false) => return api_err(StatusCode::BAD_REQUEST,
             "The current password is incorrect. Recover it via email instead."),

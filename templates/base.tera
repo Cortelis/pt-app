@@ -20,6 +20,7 @@
       data-t-quest-completed="{{ translation.quest_status_completed }}"
       data-t-network-error="{{ translation.runner_network_error }}"
       data-t-ach-toast="{{ translation.achievement_unlocked_toast }}"
+      data-t-signed-in="{{ translation.auth_signed_in_notice }}"
       data-t-account-saved="{{ translation.account_saved_ok }}"
       data-t-recovery-step2="{{ translation.recovery_step2_intro }}"
 >

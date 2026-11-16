@@ -14,7 +14,55 @@ document.addEventListener('DOMContentLoaded', () => {
   initLigaturePlayground();
   initAccountUI();
   initRecoveryUI();
+  showPendingSignInNotice();
 });
+
+/**
+ * The register form doubles as a sign-in form: if the email already belongs to
+ * an account and the password matched it, the server signs the player in and
+ * the page reloads. The nickname they typed was ignored, so say so once.
+ */
+function showPendingSignInNotice() {
+  let pending = '';
+  try { pending = sessionStorage.getItem('fg_signed_in_notice') || ''; } catch { /* storage disabled */ }
+  if (pending !== '1') return;
+  try { sessionStorage.removeItem('fg_signed_in_notice'); } catch { /* storage disabled */ }
+  showNoticeToast('🌱', document.body.dataset.tSignedIn || 'Signed in to your existing account.');
+}
+
+/**
+ * Small informational toast — same look as achievement toasts, no trophy
+ * headline, no XP line. Text is a plain string (never HTML).
+ */
+function showNoticeToast(icon, text) {
+  const toast = document.createElement('div');
+  toast.className = 'achievement-toast';
+  const stackIndex = document.querySelectorAll('.achievement-toast').length;
+  toast.style.bottom = `calc(2rem + ${stackIndex * 5.4}rem)`;
+
+  const iconEl = document.createElement('span');
+  iconEl.className = 'ach-toast-icon';
+  iconEl.textContent = icon;
+
+  const infoEl = document.createElement('div');
+  infoEl.className = 'ach-toast-info';
+  const line = document.createElement('span');
+  line.textContent = text;
+  infoEl.appendChild(line);
+
+  toast.appendChild(iconEl);
+  toast.appendChild(infoEl);
+  document.body.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(20px)';
+    toast.style.transition = 'all 0.5s ease';
+    setTimeout(() => {
+      toast.remove();
+    }, 500);
+  }, 6000);
+}
 
 /* -------------------------------------------------------------
  * 1. THEME MANAGEMENT (Dark by default, Light, System)
@@ -377,6 +425,18 @@ function initAuthUI() {
       const data = await resp.json();
 
       if (data.ok) {
+        if (data.signed_in) {
+          // The email already belonged to an account and the password matched
+          // it, so the server issued an account session instead of a code.
+          // Nothing to verify — just reload into the signed-in page.
+          try {
+            sessionStorage.removeItem('fg_pending_email');
+            sessionStorage.setItem('fg_signed_in_notice', '1');
+          } catch { /* storage disabled */ }
+          closeModal(modalRegister);
+          window.location.reload();
+          return;
+        }
         pendingRegisterEmail = email;
         try { sessionStorage.setItem('fg_pending_email', email); } catch { /* storage disabled */ }
         // Advance to step 2 (enter code)
@@ -1045,7 +1105,12 @@ function initAccountUI() {
     clearStatus(emailStatus1);
 
     const newEmail = document.getElementById('input-email-new')?.value.trim() || '';
+    const currentPassword = document.getElementById('input-email-password')?.value.trim() || '';
     if (!newEmail) return;
+    if (!currentPassword) {
+      setStatus(emailStatus1, 'Enter your current password to change the email.', 'err');
+      return;
+    }
     pendingNewEmail = newEmail;
 
     const btn = formEmail1.querySelector('[type="submit"]');
@@ -1054,10 +1119,13 @@ function initAccountUI() {
       const resp = await fetch('/api/auth/account/email-request', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ new_email: newEmail }),
+        body: JSON.stringify({ new_email: newEmail, current_password: currentPassword }),
       });
       const data = await resp.json();
       if (data.ok) {
+        // The password has done its job — don't keep it in the DOM.
+        const pwInput = document.getElementById('input-email-password');
+        if (pwInput) pwInput.value = '';
         emailStep1.hidden = true;
         emailStep2.hidden = false;
         const codeInput = document.getElementById('input-email-code');

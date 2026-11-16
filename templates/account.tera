@@ -53,6 +53,10 @@
             {{ translation.account_new_email }}
             <input type="email" class="input-field" id="input-email-new" autocomplete="email">
           </label>
+          <label class="account-label">
+            {{ translation.account_old_password }}
+            <input type="password" class="input-field" id="input-email-password" autocomplete="current-password">
+          </label>
           <div class="account-status" id="email-status-1" hidden></div>
           <button type="submit" class="btn-auth-primary btn-full">{{ translation.auth_send_code }}</button>
         </form>
