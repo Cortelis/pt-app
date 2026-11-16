@@ -61,10 +61,10 @@
 
       <h1 class="error-title">{{ error_title | default(value="Something went astray") }}</h1>
 
-      <p class="error-desc">{{ error_message | escape }}</p>
+      <p class="error-desc">{{ error_message }}</p>
 
       <div class="error-chip">
-        Address&nbsp;<code id="err-path">{{ request_path | escape }}</code>
+        Address&nbsp;<code id="err-path">{{ request_path }}</code>
       </div>
 
       <a class="error-home-btn" href="/">←&nbsp;Back home</a>

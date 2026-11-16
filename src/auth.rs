@@ -22,6 +22,26 @@ pub fn verify_password(password: &str, hash_str: &str) -> Result<bool, argon2::p
     Ok(Argon2::default().verify_password(password.as_bytes(), &parsed).is_ok())
 }
 
+/// Hash a password on Tokio's blocking pool.
+///
+/// Argon2 is deliberately CPU- and memory-hard (~19 MiB, tens of ms). Calling
+/// the sync function directly from an async handler blocks a runtime worker;
+/// a burst of login attempts could starve the executor.
+pub async fn hash_password_async(password: String) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || hash_password(&password))
+        .await
+        .map_err(|e| format!("password hashing task failed: {e}"))?
+        .map_err(|e| format!("password hashing failed: {e}"))
+}
+
+/// Verify a password on Tokio's blocking pool (see `hash_password_async`).
+pub async fn verify_password_async(password: String, hash: String) -> Result<bool, String> {
+    tokio::task::spawn_blocking(move || verify_password(&password, &hash))
+        .await
+        .map_err(|e| format!("password verification task failed: {e}"))?
+        .map_err(|e| format!("password verification failed: {e}"))
+}
+
 /// Generate a cryptographically random 6-digit numeric code (000000–999999).
 pub fn generate_confirmation_code() -> String {
     let n: u32 = rand::thread_rng().gen_range(0..1_000_000);
@@ -51,18 +71,28 @@ pub async fn send_confirmation_email(
         return Ok(());
     }
 
-    let client = reqwest::Client::new();
-    let body = serde_json::json!({
-        "sender": { "name": "Ferris Garden", "email": match env::var("BREVO_SENDER_EMAIL") {
-        Ok(path) => {
-            tracing::debug!(?path, "Loaded .env");
-            path
+    // The sender must be a verified Brevo address. Fail loudly instead of
+    // silently dropping the email: registration/recovery map this error to a
+    // 502, so the user knows the code was not sent.
+    let sender_email = match env::var("BREVO_SENDER_EMAIL") {
+        Ok(value) if !value.trim().is_empty() => value,
+        Ok(_) => {
+            return Err(Box::new(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "BREVO_SENDER_EMAIL is empty — set it to a verified Brevo sender address",
+            )));
         }
         Err(err) => {
-            tracing::debug!("{:?}", (err));
+            tracing::error!("BREVO_SENDER_EMAIL is not set: {err}");
             return Err(Box::new(err));
-        },
-    } },
+        }
+    };
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(15))
+        .build()?;
+    let body = serde_json::json!({
+        "sender": { "name": "Ferris Garden", "email": sender_email },
         "to": [{ "email": to_email }],
         "subject": "Your Ferris Garden confirmation code",
         "htmlContent": format!(
@@ -86,6 +116,12 @@ pub async fn send_confirmation_email(
         let status = resp.status();
         let text = resp.text().await.unwrap_or_default();
         tracing::error!("Brevo API error {status}: {text}");
+        // Do not pretend the mail was sent — a 401 / quota-exceeded / bad
+        // sender must surface as a 502 in register/recovery/email-change.
+        return Err(Box::new(std::io::Error::new(
+            std::io::ErrorKind::Other,
+            format!("Brevo API error {status}: {text}"),
+        )));
     }
 
     Ok(())

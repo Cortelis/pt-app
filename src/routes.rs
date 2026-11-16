@@ -22,6 +22,30 @@ const SESSION_COOKIE_NAME: &str = "fg_session";
 #[derive(Debug, Deserialize)]
 pub struct HomeQuery {
     pub lang: Option<String>,
+    /// Set by the "quest is locked" redirect so the adventure map can explain
+    /// why the player was bounced back (`?locked=1`).
+    pub locked: Option<String>,
+}
+
+/// Canonical interface language.
+///
+/// Only the five shipped editions are accepted; everything else falls back to
+/// English. This is both a UX guarantee and the first line of defence against
+/// reflected XSS via `?lang=` — the raw query value is never echoed back into
+/// the page.
+pub fn normalize_lang(raw: Option<&str>) -> &'static str {
+    match raw {
+        Some("ru") => "ru",
+        Some("ko") => "ko",
+        Some("zh") => "zh",
+        Some("vi") => "vi",
+        _ => i18n::DEF_LANG,
+    }
+}
+
+/// Canonical language as an owned `String` (most handlers keep using `String`).
+pub fn lang_from(params: &HomeQuery) -> String {
+    normalize_lang(params.lang.as_deref()).to_string()
 }
 
 // todo: rewrite it into axum-extra
@@ -44,11 +68,26 @@ pub fn extract_session_id(headers: &HeaderMap) -> Option<String> {
         })
 }
 
+/// `; Secure` for the session cookie unless `FG_INSECURE_COOKIES=1`.
+///
+/// Production (Railway/Leapcell) is HTTPS, so the flag is on by default.
+/// The escape hatch exists for plain-HTTP LAN development, where some
+/// browsers refuse to store a `Secure` cookie even on localhost.
+pub fn cookie_secure_suffix() -> &'static str {
+    static SECURE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let secure = *SECURE.get_or_init(|| {
+        !matches!(std::env::var("FG_INSECURE_COOKIES").as_deref(), Ok("1"))
+    });
+    if secure { "; Secure" } else { "" }
+}
+
 /// Build Set-Cookie header value for persistent guest session
 fn make_session_cookie(session_id: &str) -> HeaderValue {
     let cookie_str = format!(
-        "{}={}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000",
-        SESSION_COOKIE_NAME, session_id
+        "{}={}; Path=/; HttpOnly{}; SameSite=Lax; Max-Age=31536000",
+        SESSION_COOKIE_NAME,
+        session_id,
+        cookie_secure_suffix()
     );
     HeaderValue::from_str(&cookie_str).unwrap_or(
         HeaderValue::from_static("fg_session=anonymous; Path=/")
@@ -481,12 +520,18 @@ pub struct ChapterQuestView {
     pub is_unlocked: bool,
 }
 
-/// One rendered piece of a code line: a plain text span (`slot_number = 0`)
-/// or a slot input (`slot_number` = 1-based slot index).
+/// One rendered piece of a code line: a plain text span (`slot_number = 0`),
+/// a slot input (`slot_number` = 1-based slot index), or an echo of a slot
+/// that already has an input elsewhere (`echo_slot` > 0).
 #[derive(Debug, Serialize)]
 pub struct QuestPieceView {
     pub text: String,
     pub slot_number: usize,
+    /// 1-based slot index mirrored here (0 = not an echo). Some quests use the
+    /// same slot marker on several lines (e.g. `typeof` twice); the API still
+    /// expects exactly one token per answer, so only the first occurrence is
+    /// an `<input>` and the rest are read-only echoes kept in sync by app.js.
+    pub echo_slot: usize,
     /// Per-slot input hint (text pieces keep it empty).
     pub placeholder_text: String,
     /// Canonical answer of this slot, revealed only after completion.
@@ -610,15 +655,27 @@ fn build_chapter_quests(
 }
 
 /// Splits the quest `code` into renderable lines. Every slot marker on a
-/// line becomes a slot input in `pieces`, with text spans between them; a
-/// trailing comment separator (` // ` for Rust, `  # ` for Python) becomes a
-/// separate comment span. Markers never collide because `{slot}` is not a
-/// substring of `{slot2}`/`{slot3}`...
+/// line becomes a piece in `pieces`, with text spans between them; a
+/// trailing comment separator (` // ` for Rust/Node/Go, `  # ` for Python)
+/// becomes a separate comment span. Markers never collide because `{slot}`
+/// is not a substring of `{slot2}`/`{slot3}`...
+///
+/// Two important cases are handled explicitly:
+/// * `#` is only a comment in Python. In Rust `#` starts an attribute
+///   (`#[derive({slot})]`), which must stay code so its slot is rendered.
+/// * a slot may be referenced several times (e.g. `typeof` on two lines).
+///   Only the first occurrence becomes an `<input>`; later occurrences become
+///   read-only echoes kept in sync by app.js, because the API expects exactly
+///   one token per answer.
 fn build_render_lines(
     quest: &dyn QuestLike,
     is_completed: bool,
     comment_sep: &str,
 ) -> Vec<QuestLineView> {
+    let hash_comments = comment_sep.trim_start().starts_with('#');
+    let slash_comments = comment_sep.trim_start().starts_with("//");
+    let mut seen_slots: std::collections::HashSet<usize> = std::collections::HashSet::new();
+
     quest
         .code()
         .iter()
@@ -629,10 +686,14 @@ fn build_render_lines(
                     raw[..pos].to_string(),
                     Some(raw[pos..].trim_start().to_string()),
                 ),
-                // A comment-only line (`# ...` in Python, with no trailing
-                // separator): keep the indentation, style the whole line as
-                // a comment.
-                None if raw.trim_start().starts_with('#') => {
+                // A comment-only line (`# ...` in Python, `// ...` elsewhere):
+                // keep the indentation, style the whole line as a comment.
+                None if hash_comments && raw.trim_start().starts_with('#') => {
+                    let trimmed = raw.trim_start();
+                    let indent_len = raw.len() - trimmed.len();
+                    (raw[..indent_len].to_string(), Some(trimmed.to_string()))
+                }
+                None if slash_comments && raw.trim_start().starts_with("//") => {
                     let trimmed = raw.trim_start();
                     let indent_len = raw.len() - trimmed.len();
                     (raw[..indent_len].to_string(), Some(trimmed.to_string()))
@@ -640,15 +701,27 @@ fn build_render_lines(
                 None => (raw.to_string(), None),
             };
 
-            // All slot markers on this line, in reading order (sorted by
-            // position, so an unusual `fn pair<{slot2}>(x: {slot})` would
-            // still render correctly).
-            let mut hits: Vec<(usize, usize)> = (1..=quest.answers().len())
-                .filter_map(|i| {
-                    body.find(&slot_marker(i)).map(|pos| (pos, i))
-                })
-                .collect();
-            hits.sort_by_key(|&(pos, _)| pos);
+            // Every marker on this line, in reading order. The old
+            // `body.find()` pass only found the first occurrence of each slot
+            // and silently left repeated markers as literal `{slot}` text.
+            let mut hits: Vec<(usize, usize)> = Vec::new();
+            let mut search_from = 0usize;
+            loop {
+                let next = (1..=quest.answers().len())
+                    .filter_map(|i| {
+                        body[search_from..]
+                            .find(&slot_marker(i))
+                            .map(|pos| (search_from + pos, i))
+                    })
+                    .min_by_key(|&(pos, _)| pos);
+                match next {
+                    Some((pos, i)) => {
+                        hits.push((pos, i));
+                        search_from = pos + slot_marker(i).len();
+                    }
+                    None => break,
+                }
+            }
 
             let mut pieces: Vec<QuestPieceView> = Vec::new();
             let mut cursor = 0usize;
@@ -665,23 +738,35 @@ fn build_render_lines(
                     pieces.push(QuestPieceView {
                         text,
                         slot_number: 0,
+                        echo_slot: 0,
                         placeholder_text: String::new(),
                         answer_value: String::new(),
                     });
                 }
-                let placeholder = quest.placeholders().get(i - 1)
-                    .copied().flatten().unwrap_or("");
                 let answer = if is_completed {
                     quest.answers()[i - 1].first().copied().unwrap_or("")
                 } else {
                     ""
                 };
-                pieces.push(QuestPieceView {
-                    text: String::new(),
-                    slot_number: i,
-                    placeholder_text: placeholder.to_string(),
-                    answer_value: answer.to_string(),
-                });
+                if seen_slots.insert(i) {
+                    let placeholder = quest.placeholders().get(i - 1)
+                        .copied().flatten().unwrap_or("");
+                    pieces.push(QuestPieceView {
+                        text: String::new(),
+                        slot_number: i,
+                        echo_slot: 0,
+                        placeholder_text: placeholder.to_string(),
+                        answer_value: answer.to_string(),
+                    });
+                } else {
+                    pieces.push(QuestPieceView {
+                        text: String::new(),
+                        slot_number: 0,
+                        echo_slot: i,
+                        placeholder_text: String::new(),
+                        answer_value: answer.to_string(),
+                    });
+                }
                 cursor = pos + marker.len();
             }
             // Trailing text after the last marker — or the whole body on
@@ -695,6 +780,7 @@ fn build_render_lines(
                 pieces.push(QuestPieceView {
                     text,
                     slot_number: 0,
+                    echo_slot: 0,
                     placeholder_text: String::new(),
                     answer_value: String::new(),
                 });
@@ -725,7 +811,7 @@ pub async fn home_handler(
     headers: HeaderMap,
     Query(params): Query<HomeQuery>,
 ) -> Response {
-    let lang = params.lang.unwrap_or(i18n::DEF_LANG.to_owned());
+    let lang = lang_from(&params);
     let translation = i18n::get_translation(&lang);
 
     let existing_sid = extract_session_id(&headers);
@@ -780,7 +866,7 @@ pub async fn adventures_handler(
     headers: HeaderMap,
     Query(params): Query<HomeQuery>,
 ) -> Response {
-    let lang = params.lang.unwrap_or(i18n::DEF_LANG.to_owned());
+    let lang = lang_from(&params);
     let translation = i18n::get_translation(&lang);
 
     let existing_sid = extract_session_id(&headers);
@@ -853,7 +939,7 @@ pub async fn codex_hub_handler(
     headers: HeaderMap,
     Query(params): Query<HomeQuery>,
 ) -> Response {
-    let lang = params.lang.unwrap_or(i18n::DEF_LANG.to_owned());
+    let lang = lang_from(&params);
     let translation = i18n::get_translation(&lang);
 
     let existing_sid = extract_session_id(&headers);
@@ -924,7 +1010,7 @@ async fn render_game_adventures(
     kind: GameKind,
 ) -> Response {
     let meta = kind.meta();
-    let lang = params.lang.unwrap_or(i18n::DEF_LANG.to_owned());
+    let lang = lang_from(&params);
     let translation = i18n::get_translation(&lang);
 
     let existing_sid = extract_session_id(&headers);
@@ -968,6 +1054,8 @@ async fn render_game_adventures(
     let chapters = build_chapter_cards(kind, &lang, &user_stats.completed_quest_ids);
     let game_completed = completed_in_game(kind, &user_stats.completed_quest_ids);
     let game_total = total_quest_count(kind);
+    // `?locked=1` is set by the quest runner when a locked quest is opened.
+    let locked_notice = params.locked.as_deref() == Some("1");
 
     let ctx = {
         let mut ctx = tera::Context::new();
@@ -982,6 +1070,7 @@ async fn render_game_adventures(
         ctx.insert("game_completed", &game_completed);
         ctx.insert("game_total", &game_total);
         ctx.insert("game_percent", &games::percent_of(game_completed, game_total));
+        ctx.insert("locked_notice", &locked_notice);
         ctx.insert("active_page", "adventures");
         ctx.insert("version", config::VERSION);
         ctx
@@ -1013,7 +1102,7 @@ async fn render_game_chapter(
     params: HomeQuery,
     kind: GameKind,
 ) -> Response {
-    let lang = params.lang.unwrap_or(i18n::DEF_LANG.to_owned());
+    let lang = lang_from(&params);
     let translation = i18n::get_translation(&lang);
 
     let chapter = match find_chapter_in(kind, &chapter_param) {
@@ -1113,7 +1202,7 @@ async fn render_game_quest(
     kind: GameKind,
 ) -> Response {
     let meta = kind.meta();
-    let lang = params.lang.unwrap_or(i18n::DEF_LANG.to_owned());
+    let lang = lang_from(&params);
     let translation = i18n::get_translation(&lang);
 
     let quest = match find_any_quest(&quest_id) {
@@ -1217,7 +1306,7 @@ async fn render_game_codex(
     params: HomeQuery,
     kind: GameKind,
 ) -> Response {
-    let lang = params.lang.unwrap_or(i18n::DEF_LANG.to_owned());
+    let lang = lang_from(&params);
     let translation = i18n::get_translation(&lang);
 
     let existing_sid = extract_session_id(&headers);
@@ -1304,7 +1393,7 @@ async fn render_game_article(
     params: HomeQuery,
     kind: GameKind,
 ) -> Response {
-    let lang = params.lang.unwrap_or(i18n::DEF_LANG.to_owned());
+    let lang = lang_from(&params);
     let translation = i18n::get_translation(&lang);
 
     let chapter = match find_chapter_in(kind, &chapter_param) {
@@ -1595,7 +1684,7 @@ pub async fn legacy_chapter_redirect(
     Path(chapter): Path<String>,
     Query(params): Query<HomeQuery>,
 ) -> Response {
-    let lang = params.lang.unwrap_or(i18n::DEF_LANG.to_owned());
+    let lang = lang_from(&params);
     Redirect::permanent(&format!("/rust/adventures/{chapter}?lang={lang}")).into_response()
 }
 
@@ -1604,7 +1693,7 @@ pub async fn legacy_article_redirect(
     Path(chapter): Path<String>,
     Query(params): Query<HomeQuery>,
 ) -> Response {
-    let lang = params.lang.unwrap_or(i18n::DEF_LANG.to_owned());
+    let lang = lang_from(&params);
     Redirect::permanent(&format!("/rust/codex/{chapter}/article?lang={lang}")).into_response()
 }
 
@@ -1613,7 +1702,7 @@ pub async fn legacy_quest_redirect(
     Path(quest_id): Path<String>,
     Query(params): Query<HomeQuery>,
 ) -> Response {
-    let lang = params.lang.unwrap_or(i18n::DEF_LANG.to_owned());
+    let lang = lang_from(&params);
     let kind = if quest_id.starts_with("py-") {
         GameKind::Python
     } else if quest_id.starts_with("node-") {
@@ -1631,8 +1720,8 @@ pub async fn quest_shortcut_handler(
     Path(slug): Path<String>,
     Query(params): Query<HomeQuery>,
 ) -> Response {
-    let lang_query = params.lang.map(|l| format!("?lang={l}")).unwrap_or_default();
-    Redirect::to(&format!("/rust/quests/rust-{slug}{lang_query}")).into_response()
+    let lang = lang_from(&params);
+    Redirect::to(&format!("/rust/quests/rust-{slug}?lang={lang}")).into_response()
 }
 
 /// User convenience shortcut: `/py-:slug` → `/python/quests/py-:slug`
@@ -1640,8 +1729,8 @@ pub async fn python_quest_shortcut_handler(
     Path(slug): Path<String>,
     Query(params): Query<HomeQuery>,
 ) -> Response {
-    let lang_query = params.lang.map(|l| format!("?lang={l}")).unwrap_or_default();
-    Redirect::to(&format!("/python/quests/py-{slug}{lang_query}")).into_response()
+    let lang = lang_from(&params);
+    Redirect::to(&format!("/python/quests/py-{slug}?lang={lang}")).into_response()
 }
 
 /// User convenience shortcut: `/node-:slug` → `/node/quests/node-:slug`
@@ -1649,8 +1738,8 @@ pub async fn node_quest_shortcut_handler(
     Path(slug): Path<String>,
     Query(params): Query<HomeQuery>,
 ) -> Response {
-    let lang_query = params.lang.map(|l| format!("?lang={l}")).unwrap_or_default();
-    Redirect::to(&format!("/node/quests/node-{slug}{lang_query}")).into_response()
+    let lang = lang_from(&params);
+    Redirect::to(&format!("/node/quests/node-{slug}?lang={lang}")).into_response()
 }
 
 /// User convenience shortcut: `/go-:slug` → `/golang/quests/go-:slug`
@@ -1658,8 +1747,8 @@ pub async fn go_quest_shortcut_handler(
     Path(slug): Path<String>,
     Query(params): Query<HomeQuery>,
 ) -> Response {
-    let lang_query = params.lang.map(|l| format!("?lang={l}")).unwrap_or_default();
-    Redirect::to(&format!("/golang/quests/go-{slug}{lang_query}")).into_response()
+    let lang = lang_from(&params);
+    Redirect::to(&format!("/golang/quests/go-{slug}?lang={lang}")).into_response()
 }
 
 // ---------------------------------------------------------------------------
@@ -1715,7 +1804,7 @@ pub async fn validate_quest_handler(
     Query(params): Query<HomeQuery>,
     Json(payload): Json<ValidateQuestRequest>,
 ) -> Response {
-    let lang = params.lang.unwrap_or(i18n::DEF_LANG.to_owned());
+    let lang = lang_from(&params);
     let translation = i18n::get_translation(&lang);
 
     let existing_sid = extract_session_id(&headers);
@@ -2198,7 +2287,7 @@ pub async fn leaderboard_handler(
     headers: HeaderMap,
     Query(params): Query<HomeQuery>,
 ) -> Response {
-    let lang = params.lang.unwrap_or(i18n::DEF_LANG.to_owned());
+    let lang = lang_from(&params);
     let translation = i18n::get_translation(&lang);
 
     let existing_sid = extract_session_id(&headers);
@@ -2310,7 +2399,7 @@ pub async fn quick_check_handler(
     Query(params): Query<HomeQuery>,
     Json(payload): Json<QuickCheckRequest>,
 ) -> Response {
-    let translation = i18n::get_translation(params.lang.as_deref().unwrap_or(i18n::DEF_LANG));
+    let translation = i18n::get_translation(normalize_lang(params.lang.as_deref()));
 
     let existing_sid = extract_session_id(&headers);
     let (session_id, current_stats) = db::get_or_create_session(
@@ -2338,7 +2427,20 @@ pub async fn quick_check_handler(
 
             // Achievements (first_spark etc.) may unlock right here on the index
             // page; the client-side popup will fetch them via the drain endpoint.
-            let _ = db::sync_and_award_achievements(&state.db, &session_id, false).await;
+            // Their bonus XP must be reflected in `total_xp` immediately —
+            // otherwise the header counter lags one reload behind (the old
+            // +25 quest / +25 achievement split showed 25 instead of 50).
+            let newly_unlocked = db::sync_and_award_achievements(&state.db, &session_id, false)
+                .await
+                .unwrap_or_default();
+            let total_xp = if newly_unlocked.is_empty() {
+                total_xp
+            } else {
+                db::get_user_stats(&state.db, &session_id)
+                    .await
+                    .map(|s| s.xp)
+                    .unwrap_or(total_xp)
+            };
 
             let (msg, mascot_msg, xp_awarded) = if already_completed {
                 (translation.qc_already.to_string(), translation.qc_already_mascot.to_string(), 0)
@@ -2398,7 +2500,7 @@ pub async fn pending_achievements_handler(
     headers: HeaderMap,
     Query(params): Query<HomeQuery>,
 ) -> Response {
-    let lang = params.lang.unwrap_or(i18n::DEF_LANG.to_owned());
+    let lang = lang_from(&params);
     let translation = i18n::get_translation(&lang);
 
     let existing_sid = extract_session_id(&headers);
@@ -2455,6 +2557,81 @@ mod tests {
                 .map(|q| q as &'static dyn QuestLike)
                 .collect(),
         }
+    }
+
+    /// Every slot must render exactly one real input; repeated markers become
+    /// read-only echoes. This is the regression guard for the Rust
+    /// `#[derive({slot})]` wall and the Node repeated-slot wall.
+    #[test]
+    fn every_slot_renders_exactly_one_input() {
+        for kind in [GameKind::Rust, GameKind::Python, GameKind::Node, GameKind::Golang] {
+            let sep = kind.meta().comment_sep;
+            for q in all_quests(kind) {
+                let lines = build_render_lines(q, false, sep);
+                let mut inputs = std::collections::HashSet::new();
+                let mut echoes = Vec::new();
+                for line in &lines {
+                    for p in &line.pieces {
+                        if p.slot_number > 0 {
+                            assert!(
+                                inputs.insert(p.slot_number),
+                                "{}: duplicate input for slot {}",
+                                q.id(), p.slot_number
+                            );
+                        }
+                        if p.echo_slot > 0 {
+                            echoes.push(p.echo_slot);
+                        }
+                        assert!(
+                            !p.text.contains("{slot"),
+                            "{}: literal marker left in {:?}",
+                            q.id(), p.text
+                        );
+                    }
+                }
+                assert_eq!(
+                    inputs.len(), q.answers().len(),
+                    "{}: rendered inputs vs answers", q.id()
+                );
+                for i in 1..=q.answers().len() {
+                    assert!(inputs.contains(&i), "{}: slot {} has no input", q.id(), i);
+                }
+                for e in echoes {
+                    assert!(inputs.contains(&e), "{}: echo for slot {} without input", q.id(), e);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn rust_attributes_are_code_not_comments() {
+        let q = quests::find_quest("rust-54-clone-trait").expect("quest exists");
+        let lines = build_render_lines(q, false, games::RUST.comment_sep);
+        let inputs = lines
+            .iter()
+            .flat_map(|l| l.pieces.iter())
+            .filter(|p| p.slot_number == 1)
+            .count();
+        assert_eq!(inputs, 1, "rust-54 must render its #[derive({{slot}})] input");
+        assert!(!lines.iter().any(|l| l.comment.as_deref() == Some("#[derive({slot})]")));
+    }
+
+    #[test]
+    fn repeated_slots_become_echoes() {
+        let q = node::quests::find_quest("node-05-typeof").expect("quest exists");
+        let lines = build_render_lines(q, false, games::NODE.comment_sep);
+        let inputs = lines
+            .iter()
+            .flat_map(|l| l.pieces.iter())
+            .filter(|p| p.slot_number > 0)
+            .count();
+        let echoes = lines
+            .iter()
+            .flat_map(|l| l.pieces.iter())
+            .filter(|p| p.echo_slot > 0)
+            .count();
+        assert_eq!(inputs, 1, "node-05 must render exactly one input");
+        assert_eq!(echoes, 1, "node-05 must mirror the repeated marker once");
     }
 
     #[test]

@@ -352,6 +352,35 @@
     animation: slot-shake 0.35s ease;
   }
 
+  /* Repeated slot marker: the value is mirrored from the single real input
+     (see the echo handling in app.js). Dashed underline instead of a full
+     input box so it reads as "the same rune, shown twice". */
+  .slot-echo {
+    display: inline-block;
+    min-width: 2.5ch;
+    height: 4ch;
+    white-space: pre-wrap;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    letter-spacing: normal;
+    font-weight: 700;
+    color: var(--text-slot-input);
+    border-bottom: 1.5px dashed var(--accent-primary);
+    padding: 0.15rem 0.55rem;
+    text-align: center;
+    vertical-align: middle;
+  }
+
+  .slot-echo.correct {
+    border-bottom-color: var(--accent-success);
+    color: var(--accent-success);
+  }
+
+  .slot-echo.wrong {
+    border-bottom-color: #f87171;
+    color: #f87171;
+  }
+
   /* Editor Actions Bar */
   .editor-actions-bar {
     display: flex;

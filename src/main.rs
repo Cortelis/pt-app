@@ -1,5 +1,12 @@
 use std::{env, error::Error, net::SocketAddr, process, sync::Arc };
-use axum::{routing, Router};
+use axum::{
+    extract::{Request, State},
+    http::{header, HeaderValue, StatusCode},
+    middleware,
+    response::IntoResponse,
+    routing,
+    Json, Router,
+};
 use tera::Tera;
 use tokio::net::TcpListener;
 use tower_http::{services::ServeDir, trace::TraceLayer};
@@ -49,6 +56,94 @@ use routes::{
 use state::AppState;
 use crate::state::AppStateInner;
 
+/// Baseline security headers for every response.
+///
+/// The CSP keeps `'unsafe-inline'` because the project still ships a few
+/// inline scripts/styles (leaderboard tabs, progress bars). It still blocks
+/// external script injection, framing and form hijacking. Inline event
+/// handlers (`onclick=…`) would be blocked by a stricter policy, so they are
+/// part of the same follow-up as moving those handlers into app.js.
+async fn security_headers(
+    req: Request,
+    next: middleware::Next,
+) -> axum::response::Response {
+    let mut resp = next.run(req).await;
+    let headers = resp.headers_mut();
+    headers.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
+    headers.insert(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY"));
+    headers.insert(header::REFERRER_POLICY, HeaderValue::from_static("strict-origin-when-cross-origin"));
+    headers.insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static(
+            "default-src 'self'; \
+             img-src 'self' data:; \
+             style-src 'self' 'unsafe-inline'; \
+             script-src 'self' 'unsafe-inline'; \
+             font-src 'self'; \
+             connect-src 'self'; \
+             frame-ancestors 'none'; \
+             base-uri 'self'; \
+             form-action 'self'",
+        ),
+    );
+    resp
+}
+
+/// Per-IP rate limiting for the expensive / abusable endpoints.
+///
+/// * email-sending auth endpoints — 5 requests / 15 min per IP;
+/// * the rest of `/api/auth/` — 30 / min;
+/// * quest validation — 120 / min (normal play never comes close);
+/// * index quick-check — 30 / min.
+///
+/// Behind Railway/Leapcell `X-Forwarded-For` carries the real client IP.
+/// When it is absent (local curl) the "unknown" bucket is shared, which is
+/// fine for development.
+async fn rate_limit(
+    State(state): State<AppState>,
+    req: Request,
+    next: middleware::Next,
+) -> axum::response::Response {
+    let path = req.uri().path().to_string();
+    let (bucket, limit, window_secs) = match path.as_str() {
+        "/api/auth/register"
+        | "/api/auth/recovery-request"
+        | "/api/auth/account/email-request" => ("email", 5u32, 900u64),
+        _ if path.starts_with("/api/auth/") => ("auth", 30, 60),
+        "/api/quest/validate" => ("validate", 120, 60),
+        "/api/quest/quick-check" => ("quick", 30, 60),
+        _ => return next.run(req).await,
+    };
+
+    let ip = req
+        .headers()
+        .get("x-forwarded-for")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.split(',').next())
+        .map(|v| v.trim().to_string())
+        .or_else(|| {
+            req.headers()
+                .get("x-real-ip")
+                .and_then(|v| v.to_str().ok())
+                .map(|v| v.to_string())
+        })
+        .unwrap_or_else(|| "unknown".to_string());
+
+    let key = format!("{ip}:{bucket}");
+    if !state.rate.check(&key, limit, std::time::Duration::from_secs(window_secs)) {
+        return (
+            StatusCode::TOO_MANY_REQUESTS,
+            Json(serde_json::json!({
+                "ok": false,
+                "error": "Too many requests. Please wait a bit and try again."
+            })),
+        )
+            .into_response();
+    }
+
+    next.run(req).await
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
     match dotenvy::dotenv() {
@@ -87,11 +182,19 @@ async fn main() -> Result<(), Box<dyn Error>> {
     });
 
     // 3. Initialize Tera Templates
-    let tera = Tera::new("templates/**/*.tera").unwrap_or_else(|e| {
+    //
+    // SECURITY: Tera only auto-escapes `.html` / `.htm` / `.xml` by default,
+    // but this project stores its templates as `.tera`. Without the explicit
+    // `autoescape_on` call every `{{ value }}` is emitted verbatim, which
+    // turned the `?lang=` query parameter and the user nickname into XSS
+    // vectors. Escaping is enabled here for every template in the project;
+    // trusted HTML (codex articles) opts out with the `| safe` filter.
+    let mut tera = Tera::new("templates/**/*.tera").unwrap_or_else(|e| {
         tracing::error!("Template parsing error: {e}");
         process::exit(1);
     });
-    tracing::info!("Loaded templates successfully.");
+    tera.autoescape_on(vec![".tera"]);
+    tracing::info!("Loaded templates successfully (autoescape: .tera).");
 
     // 4. Read auth configuration from environment
     let brevo_api_key = env::var("BREVO_API_KEY").unwrap_or_default();
@@ -100,9 +203,22 @@ async fn main() -> Result<(), Box<dyn Error>> {
     }
 
     // 5. Initialize AppState (Arc wrapper with Deref)
-    let state: AppState = Arc::new(
-        AppStateInner { tera, db, brevo_api_key }
-    );
+    //
+    // The email budget is a global safety net for the Brevo free tier. Keep a
+    // little headroom under 300/day so a burst of legitimate sign-ups does not
+    // hit the hard provider limit.
+    let email_limit: u32 = env::var("BREVO_DAILY_LIMIT")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(250);
+    let state: AppState = Arc::new(AppStateInner {
+        tera,
+        db,
+        brevo_api_key,
+        rate: state::RateLimiter::default(),
+        email_budget: state::DailyCounter::new(email_limit),
+    });
+    let rate_limit_state = state.clone();
 
     // 6. Setup Router & Static File Serving
     //
@@ -177,12 +293,14 @@ async fn main() -> Result<(), Box<dyn Error>> {
         .nest_service("/static", ServeDir::new("static"))
         .fallback(error_pages::not_found_handler)
         .with_state(state)
-        .layer(TraceLayer::new_for_http());
+        .layer(TraceLayer::new_for_http())
+        .layer(middleware::from_fn_with_state(rate_limit_state, rate_limit))
+        .layer(middleware::from_fn(security_headers));
 
     // 7. Bind to Port (compatible with local test & Leapcell remote hosting)
     let port: u16 = (env::var("PORT").ok())
         .and_then(|p| p.parse().ok())
-        .unwrap_or(8080);
+        .unwrap_or(3000);
     let addr = SocketAddr::from(([0; 4], port));
     tracing::info!("✨ Ferris Garden running on http://127.0.0.1:{}", port);
     let listener = TcpListener::bind(addr).await?;

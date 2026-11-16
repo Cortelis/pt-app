@@ -72,7 +72,8 @@ pub async fn apply_auth_migrations(pool: &SqlitePool) -> Result<(), sqlx::Error>
             nickname      TEXT,
             password_hash TEXT,
             expires_at    TEXT    NOT NULL,
-            used          INTEGER NOT NULL DEFAULT 0
+            used          INTEGER NOT NULL DEFAULT 0,
+            attempts      INTEGER NOT NULL DEFAULT 0
         )",
     ).execute(pool).await?;
 
@@ -86,11 +87,20 @@ pub async fn apply_auth_migrations(pool: &SqlitePool) -> Result<(), sqlx::Error>
         ("password_hash", "ALTER TABLE email_confirmations ADD COLUMN password_hash TEXT"),
         ("nickname", "ALTER TABLE email_confirmations ADD COLUMN nickname TEXT"),
         ("purpose", "ALTER TABLE email_confirmations ADD COLUMN purpose TEXT NOT NULL DEFAULT 'register'"),
+        ("attempts", "ALTER TABLE email_confirmations ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0"),
     ] {
         if !conf_cols.contains(&col.to_string()) {
             sqlx::query(ddl).execute(pool).await?;
         }
     }
+
+    // Housekeeping: used or day-old codes are useless and used to accumulate
+    // forever. Keep the table small without touching anything recent.
+    let cutoff = (Utc::now() - chrono::Duration::days(1)).to_rfc3339();
+    sqlx::query("DELETE FROM email_confirmations WHERE used = 1 OR expires_at < ?")
+        .bind(&cutoff)
+        .execute(pool)
+        .await?;
 
     // Add user_id column to user_sessions if not yet present.
     let cols: Vec<String> = sqlx::query("PRAGMA table_info(user_sessions)")
@@ -105,6 +115,53 @@ pub async fn apply_auth_migrations(pool: &SqlitePool) -> Result<(), sqlx::Error>
             .execute(pool)
             .await?;
     }
+
+    // `revoked` lets logout / password reset invalidate a cookie without
+    // deleting the row: the row keeps user_id and quest completions, so the
+    // account's XP is preserved while the old cookie stops authenticating.
+    if !cols.contains(&"revoked".to_string()) {
+        sqlx::query("ALTER TABLE user_sessions ADD COLUMN revoked INTEGER NOT NULL DEFAULT 0")
+            .execute(pool)
+            .await?;
+    }
+
+    // Session lookups by user are hot (stats aggregation, leaderboard,
+    // sign-out-others) and the table only grows, so keep an index.
+    sqlx::query("CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id ON user_sessions(user_id)")
+        .execute(pool)
+        .await?;
+
+    // Housekeeping: drop empty guest sessions older than 30 days. Crawlers and
+    // one-off visitors used to leave a row (and sometimes a codex achievement)
+    // forever; a session with no quest completions holds no XP, so removing it
+    // is safe. Sessions with any progress are never touched.
+    let session_cutoff = (Utc::now() - chrono::Duration::days(30)).to_rfc3339();
+    sqlx::query(
+        "DELETE FROM user_achievements
+         WHERE user_identifier LIKE 'session:%'
+           AND substr(user_identifier, 9) IN (
+               SELECT session_id FROM user_sessions
+               WHERE user_id IS NULL AND created_at < ?
+                 AND NOT EXISTS (
+                     SELECT 1 FROM quest_completions qc
+                     WHERE qc.session_id = user_sessions.session_id
+                 )
+           )",
+    )
+    .bind(&session_cutoff)
+    .execute(pool)
+    .await?;
+    sqlx::query(
+        "DELETE FROM user_sessions
+         WHERE user_id IS NULL AND created_at < ?
+           AND NOT EXISTS (
+               SELECT 1 FROM quest_completions qc
+               WHERE qc.session_id = user_sessions.session_id
+           )",
+    )
+    .bind(&session_cutoff)
+    .execute(pool)
+    .await?;
 
     tracing::info!("Auth migrations applied.");
     Ok(())
@@ -175,7 +232,7 @@ pub async fn get_session_user(pool: &SqlitePool, session_id: &str) -> Result<Opt
         "SELECT u.id, u.email, u.nickname, u.password_hash, u.email_verified
          FROM users u
          JOIN user_sessions s ON s.user_id = u.id
-         WHERE s.session_id = ?",
+         WHERE s.session_id = ? AND s.revoked = 0",
     )
     .bind(session_id)
     .fetch_optional(pool)
@@ -281,38 +338,63 @@ pub struct ConfirmedCode {
 }
 
 /// Verify a confirmation code for the given (email, purpose) pair.
-/// If valid, marks it used and returns what it carries.
+///
+/// Only the newest unused code is accepted. A wrong guess increments
+/// `attempts`; after [`MAX_CODE_ATTEMPTS`] misses the code is burned, so a
+/// 6-digit code cannot be brute-forced within its 15-minute lifetime.
 pub async fn verify_confirmation_code(
     pool: &SqlitePool,
     email: &str,
     code: &str,
     purpose: &str,
 ) -> Result<Option<ConfirmedCode>, sqlx::Error> {
+    const MAX_CODE_ATTEMPTS: i64 = 5;
+
     let now = Utc::now().to_rfc3339();
     let row = sqlx::query(
-        "SELECT id, password_hash, nickname FROM email_confirmations
-         WHERE email = ? AND code = ? AND purpose = ? AND used = 0 AND expires_at > ?
+        "SELECT id, code, password_hash, nickname, attempts FROM email_confirmations
+         WHERE email = ? AND purpose = ? AND used = 0 AND expires_at > ?
          ORDER BY id DESC
          LIMIT 1",
     )
     .bind(email)
-    .bind(code)
     .bind(purpose)
     .bind(&now)
     .fetch_optional(pool)
     .await?;
 
-    if let Some(r) = row {
-        let id: i64 = r.try_get("id")?;
-        let hash: Option<String> = r.try_get("password_hash")?;
-        let nickname: Option<String> = r.try_get("nickname")?;
-        sqlx::query("UPDATE email_confirmations SET used = 1 WHERE id = ?")
-            .bind(id)
-            .execute(pool)
-            .await?;
-        return Ok(Some(ConfirmedCode { password_hash: hash, nickname }));
+    let Some(r) = row else { return Ok(None) };
+
+    let id: i64 = r.try_get("id")?;
+    let stored: String = r.try_get("code")?;
+    let attempts: i64 = r.try_get("attempts").unwrap_or(0);
+
+    if stored != code {
+        let next = attempts + 1;
+        if next >= MAX_CODE_ATTEMPTS {
+            // Burn the code: a new one must be requested.
+            sqlx::query("UPDATE email_confirmations SET attempts = ?, used = 1 WHERE id = ?")
+                .bind(next)
+                .bind(id)
+                .execute(pool)
+                .await?;
+        } else {
+            sqlx::query("UPDATE email_confirmations SET attempts = ? WHERE id = ?")
+                .bind(next)
+                .bind(id)
+                .execute(pool)
+                .await?;
+        }
+        return Ok(None);
     }
-    Ok(None)
+
+    let hash: Option<String> = r.try_get("password_hash")?;
+    let nickname: Option<String> = r.try_get("nickname")?;
+    sqlx::query("UPDATE email_confirmations SET used = 1 WHERE id = ?")
+        .bind(id)
+        .execute(pool)
+        .await?;
+    Ok(Some(ConfirmedCode { password_hash: hash, nickname }))
 }
 
 // ---------------------------------------------------------------------------
@@ -335,38 +417,59 @@ pub async fn link_session_to_user(
     Ok(())
 }
 
-/// "Sign out other devices": log every OTHER session of this user out.
+/// Revoke one session (logout). The row is kept so the account keeps its
+/// completions and XP; `get_or_create_session` treats revoked rows as absent,
+/// so the old cookie gets a fresh guest session on its next request.
+pub async fn revoke_session(pool: &SqlitePool, session_id: &str) -> Result<u64, sqlx::Error> {
+    let res = sqlx::query(
+        "UPDATE user_sessions SET revoked = 1 WHERE session_id = ? AND revoked = 0",
+    )
+    .bind(session_id)
+    .execute(pool)
+    .await?;
+    Ok(res.rows_affected())
+}
+
+/// Revoke every session of a user (password reset). XP is preserved because
+/// the rows (and their `quest_completions`) stay linked to `user_id`.
+pub async fn revoke_all_sessions(pool: &SqlitePool, user_id: i64) -> Result<u64, sqlx::Error> {
+    let res = sqlx::query(
+        "UPDATE user_sessions SET revoked = 1 WHERE user_id = ? AND revoked = 0",
+    )
+    .bind(user_id)
+    .execute(pool)
+    .await?;
+    Ok(res.rows_affected())
+}
+
+/// Revoke every session of a user except the current one (password change).
+pub async fn revoke_other_sessions(
+    pool: &SqlitePool,
+    user_id: i64,
+    keep_session_id: &str,
+) -> Result<u64, sqlx::Error> {
+    let res = sqlx::query(
+        "UPDATE user_sessions SET revoked = 1
+         WHERE user_id = ? AND session_id != ? AND revoked = 0",
+    )
+    .bind(user_id)
+    .bind(keep_session_id)
+    .execute(pool)
+    .await?;
+    Ok(res.rows_affected())
+}
+
+/// "Sign out other devices": revoke every OTHER session of this user.
 ///
-/// 1. Quest completions from the doomed sessions are merged into the
-///    surviving one (deduped per quest) — no drop of earned XP is lost.
-/// 2. The other `user_sessions` rows are deleted; FK cascades clear their
-///    `user_stats` and duplicate `quest_completions` rows.
-///
-/// Achievements are keyed `user:{uid}` (never per session), so they survive.
-/// The other devices' cookies now point at nonexistent sessions → their very
-/// next request plants fresh guest sessions. Returns deleted session count.
+/// Unlike the old implementation this does not copy or delete anything: the
+/// rows stay linked to `user_id`, so `get_user_stats` / `get_leaderboard`
+/// still aggregate their quest completions (no XP loss), while
+/// `revoked = 1` makes the other devices' cookies stop authenticating. Their
+/// next request plants a fresh guest session. Returns the revoked count.
 pub async fn sign_out_other_sessions(
     pool: &SqlitePool,
     current_session_id: &str,
     user_id: i64,
 ) -> Result<u64, sqlx::Error> {
-    sqlx::query(
-        "INSERT OR IGNORE INTO quest_completions (session_id, quest_id, xp_awarded, completed_at)
-         SELECT ?, quest_id, xp_awarded, completed_at
-         FROM quest_completions
-         WHERE session_id IN (SELECT session_id FROM user_sessions WHERE user_id = ? AND session_id != ?)",
-    )
-    .bind(current_session_id)
-    .bind(user_id)
-    .bind(current_session_id)
-    .execute(pool)
-    .await?;
-
-    let res = sqlx::query("DELETE FROM user_sessions WHERE user_id = ? AND session_id != ?")
-        .bind(user_id)
-        .bind(current_session_id)
-        .execute(pool)
-        .await?;
-
-    Ok(res.rows_affected())
+    revoke_other_sessions(pool, user_id, current_session_id).await
 }

@@ -37,7 +37,7 @@
       <div class="strip-divider"></div>
       <div class="strip-item">
         <span class="strip-label">{{ translation.achievements_progress_label }}</span>
-        <span class="strip-val highlight-ach">🏆 {{ user_stats.unlocked_achievements_count }} <span class="dim">/{{ achievements | length }}</span></span>
+        <span class="strip-val highlight-ach">🏆 {{ user_stats.unlocked_achievements_count }} <span class="dim">/{{ achievements_nbr }}</span></span>
       </div>
     </div>
   </header>
@@ -158,7 +158,7 @@
                 <span class="title-pill">{{ entry.rank_title }}</span>
               </td>
               <td class="td-quests">
-                <span class="stat-bubble quests-bubble">{{ entry.completed_quests }}/{{ achievements | length }}</span>
+                <span class="stat-bubble quests-bubble">{{ entry.completed_quests }}/{{ quests_nbr }}</span>
               </td>
               <td class="td-trophies">
                 <span class="stat-bubble ach-bubble">🏆 {{ entry.unlocked_achievements }}</span>
@@ -185,11 +185,11 @@
           <span class="ach-progress-count">{{ user_stats.unlocked_achievements_count }} <span class="dim">/{{ achievements_nbr }}</span></span>
         </div>
         <div class="ach-progress-pct">
-          {{ (user_stats.unlocked_achievements_count * 100 / 11) | round }}%
+          {{ (user_stats.unlocked_achievements_count * 100 / achievements_nbr) | round }}%
         </div>
       </div>
       <div class="ach-track">
-        <div class="ach-fill" style="width: {{ user_stats.unlocked_achievements_count * 100 / 11 }}%;"></div>
+        <div class="ach-fill" style="width: {{ user_stats.unlocked_achievements_count * 100 / achievements_nbr }}%;"></div>
       </div>
     </div>
 

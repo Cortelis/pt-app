@@ -203,6 +203,8 @@
           <button type="submit" class="btn-auth-primary btn-full">{{ translation.auth_send_code }}</button>
         </form>
 
+        <p class="auth-info-text auth-info-hint">{{ translation.auth_guest_progress_note }}</p>
+
         <p class="auth-switch">
           {{ translation.auth_already_have_account }}
           <button class="auth-switch-btn" data-switch-to="modal-login">{{ translation.auth_login }}</button>

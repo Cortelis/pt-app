@@ -60,8 +60,12 @@ pub fn render_error_response(
 }
 
 /// Human-friendly wording for database failures surfacing on GET pages.
-pub fn db_error_message(context: &str, e: &sqlx::Error) -> String {
-    format!("The Garden's database hiccuped while {context}: {e}")
+///
+/// The raw `sqlx::Error` is deliberately NOT included: it can contain SQL
+/// fragments, file paths and other internals. Every caller already logs the
+/// full error server-side.
+pub fn db_error_message(context: &str, _e: &sqlx::Error) -> String {
+    format!("The Garden's database hiccuped while {context}. Please try again in a moment.")
 }
 
 /// Router fallback: every unmatched URL lands on the 404 scene.

@@ -166,7 +166,7 @@ function initSpellPlayground() {
         resultBox.className = 'spell-result-box success';
         resultBox.innerHTML = `✨ <span>${escapeHtml(data.message)}</span>`;
         if (speechBubble) {
-          speechBubble.textContent = data.mascot_response || "🦀: Ура! Компилятор счастлив, руна mut оживила код!";
+          speechBubble.textContent = data.mascot_response || "🦀: Hooray! The compiler is happy — the mut rune brought the code to life!";
         }
         // Success ⇒ welcome the cozy Ferris back.
         setMascotMood('cozy', 'mascot-cozy', 'mascot-grump');
@@ -208,7 +208,7 @@ function initSpellPlayground() {
         resultBox.className = 'spell-result-box error';
         resultBox.innerHTML = `⚠️ <span>${escapeHtml(data.message)}</span>`;
         if (speechBubble) {
-          speechBubble.textContent = data.mascot_response || "🦀: Упс! Rust защищает память — вспомни, какое слово делает переменную изменяемой?";
+          speechBubble.textContent = data.mascot_response || "🦀: Oops! Rust protects memory — which keyword makes a variable mutable?";
         }
         // Wrong answer ⇒ the kawaii grumpy Ferris takes over the hero card.
         setMascotMood('grumpy', 'mascot-cozy', 'mascot-grump');
@@ -218,11 +218,11 @@ function initSpellPlayground() {
       if (token === 'mut') {
         markDemo('correct');
         resultBox.className = 'spell-result-box success';
-        resultBox.innerHTML = '✨ <span>Скомпилировано! Переменная теперь изменяема (mut).</span>';
+        resultBox.innerHTML = '✨ <span>Compiled! The variable is mutable now (mut).</span>';
       } else {
         markDemo('wrong');
         resultBox.className = 'spell-result-box error';
-        resultBox.innerHTML = '⚠️ <span>Ошибка компилятора: переменная неизменяема. Попробуй "mut"!</span>';
+        resultBox.innerHTML = '⚠️ <span>Compiler error: the variable is immutable. Try "mut"!</span>';
         setMascotMood('grumpy', 'mascot-cozy', 'mascot-grump');
       }
     }
@@ -341,6 +341,15 @@ function initAuthUI() {
   const registerStep2 = document.getElementById('register-step-2');
   const registerErrorEl = document.getElementById('register-error');
   let pendingRegisterEmail = '';
+  try { pendingRegisterEmail = sessionStorage.getItem('fg_pending_email') || ''; } catch { /* storage disabled */ }
+
+  // A reload between "send code" and "verify" used to lose the pending
+  // address (it lived only in a JS variable). Restore it from sessionStorage
+  // so the code can still be verified after a refresh.
+  if (pendingRegisterEmail) {
+    const emailInput = document.getElementById('register-email');
+    if (emailInput && !emailInput.value) emailInput.value = pendingRegisterEmail;
+  }
 
   formRegister?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -369,6 +378,7 @@ function initAuthUI() {
 
       if (data.ok) {
         pendingRegisterEmail = email;
+        try { sessionStorage.setItem('fg_pending_email', email); } catch { /* storage disabled */ }
         // Advance to step 2 (enter code)
         registerStep1.hidden = true;
         registerStep2.hidden = false;
@@ -398,6 +408,14 @@ function initAuthUI() {
       showError(verifyErrorEl, 'Please enter the 6-digit code.');
       return;
     }
+    let email = pendingRegisterEmail;
+    if (!email) {
+      try { email = sessionStorage.getItem('fg_pending_email') || ''; } catch { /* storage disabled */ }
+    }
+    if (!email) {
+      showError(verifyErrorEl, 'Please enter your email and request a new code.');
+      return;
+    }
 
     const submitBtn = formVerify.querySelector('[type="submit"]');
     submitBtn.disabled = true;
@@ -406,15 +424,13 @@ function initAuthUI() {
       const resp = await fetch('/api/auth/verify-email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: pendingRegisterEmail,
-          code,
-        }),
+        body: JSON.stringify({ email, code }),
       });
       const data = await resp.json();
 
       if (data.ok) {
         // Defer to the SSR page: cookie now belongs to the account session.
+        try { sessionStorage.removeItem('fg_pending_email'); } catch { /* storage disabled */ }
         closeModal(modalRegister);
         window.location.reload();
       } else {
@@ -570,6 +586,20 @@ function initQuestRunner() {
     .sort((a, b) => Number(a.dataset.slotIndex) - Number(b.dataset.slotIndex));
   const mirrorBySlot = new Map(slotMirrors.map((m) => [Number(m.dataset.slotIndex), m]));
 
+  // A quest may reference the same slot on several lines (e.g. `typeof` in
+  // two examples). Only the first occurrence is a real input; the rest are
+  // `.slot-echo` spans that mirror the value, so `tokens` still has exactly
+  // one entry per answer.
+  const echoesBySlot = new Map();
+  document.querySelectorAll('[data-echo-slot]').forEach((el) => {
+    const n = Number(el.dataset.echoSlot);
+    if (!echoesBySlot.has(n)) echoesBySlot.set(n, []);
+    echoesBySlot.get(n).push(el);
+  });
+  const syncEchoes = (slot, value) => {
+    (echoesBySlot.get(slot) || []).forEach((el) => { el.textContent = value; });
+  };
+
   if (!compileBtn || !tokenInput || !questIdInput || slotInputs.length === 0) return;
 
   // Mark every slot on both layers (hidden input + visible mirror).
@@ -578,18 +608,24 @@ function initQuestRunner() {
     slotMirrors.forEach((m) => {
       m.className = `slot-input runner-slot-input slot-mirror ${cls}`;
     });
+    document.querySelectorAll('.slot-echo').forEach((el) => {
+      el.className = `slot-echo ${cls}`;
+    });
   };
 
-  // Keep mirrors in sync with their inputs; clicks on the mirror focus the
-  // (invisible) real input; Enter submits the whole token tuple.
+  // Keep mirrors (and repeated-slot echoes) in sync with their inputs;
+  // clicks on the mirror focus the (invisible) real input; Enter submits the
+  // whole token tuple.
   slotInputs.forEach((inp) => {
-    const mirror = mirrorBySlot.get(Number(inp.dataset.slotIndex));
-    if (mirror) {
-      const syncMirror = () => { mirror.value = inp.value; };
-      inp.addEventListener('input', syncMirror);
-      syncMirror(); // heal any SSR/JS value drift on load
-      mirror.addEventListener('click', () => inp.focus());
-    }
+    const slot = Number(inp.dataset.slotIndex);
+    const mirror = mirrorBySlot.get(slot);
+    const sync = () => {
+      if (mirror) mirror.value = inp.value;
+      syncEchoes(slot, inp.value);
+    };
+    inp.addEventListener('input', sync);
+    sync(); // heal any SSR/JS value drift on load
+    if (mirror) mirror.addEventListener('click', () => inp.focus());
     inp.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();

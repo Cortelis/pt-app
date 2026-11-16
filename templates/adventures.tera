@@ -61,6 +61,12 @@
     </div>
   </header>
 
+  {% if locked_notice %}
+  <div class="adventure-locked-notice" role="status">
+    🔒 {{ translation.locked_tooltip }}
+  </div>
+  {% endif %}
+
   <!-- Chapter cards grid: each chapter is its own paginated path -->
   <section class="realm-section active-realm">
     <div class="chapters-grid">

@@ -76,8 +76,12 @@
                 <span class="indent" style="white-space: pre-wrap;">{{ line.indent_str }}</span>
 
                 {% for piece in line.pieces %}
-                  {% if piece.slot_number == 0 %}
-                    <span class="code-text">{{ piece.text | escape }}</span>
+                  {% if piece.echo_slot > 0 %}
+                    <!-- Repeated slot marker: the single real input elsewhere
+                         on the page is mirrored here by app.js. -->
+                    <span class="slot-echo" data-echo-slot="{{ piece.echo_slot }}">{% if is_completed %}{{ piece.answer_value }}{% endif %}</span>
+                  {% elif piece.slot_number == 0 %}
+                    <span class="code-text">{{ piece.text }}</span>
                   {% else %}
                     <!-- Chromium/Blink breaks JetBrains Mono ligatures inside
                          <input> and [contenteditable] (typing right of a
@@ -90,25 +94,25 @@
                         class="slot-real"
                         data-slot-index="{{ piece.slot_number }}"
                         {% if piece.slot_number == 1 %}id="quest-token-input" autofocus{% else %}id="slot-real-{{ piece.slot_number }}"{% endif %}
-                        aria-label="{{ piece.placeholder_text | escape }}"
+                        aria-label="{{ piece.placeholder_text }}"
                         maxlength="14"
                         autocomplete="off"
                         spellcheck="false"
                         autocapitalize="off"
-                        value="{% if is_completed %}{{ piece.answer_value | escape }}{% endif %}"
+                        value="{% if is_completed %}{{ piece.answer_value }}{% endif %}"
                       >
                       <output
                         {% if piece.slot_number == 1 %}for="quest-token-input"{% else %}for="slot-real-{{ piece.slot_number }}"{% endif %}
                         class="slot-input runner-slot-input slot-mirror {% if is_completed %}correct{% endif %}"
                         data-slot-index="{{ piece.slot_number }}"
-                        data-placeholder="{{ piece.placeholder_text | escape }}"
-                      >{% if is_completed %}{{ piece.answer_value | escape }}{% endif %}</output>
+                        data-placeholder="{{ piece.placeholder_text }}"
+                      >{% if is_completed %}{{ piece.answer_value }}{% endif %}</output>
                     </form>
                   {% endif %}
                 {% endfor %}
 
                 {% if line.comment %}
-                  <span class="code-comment">{{ line.comment | escape }}</span>
+                  <span class="code-comment">{{ line.comment }}</span>
                 {% endif %}
               </span>
             </div>
@@ -194,7 +198,7 @@
           {% if prev_id %}
             <a href="{{ prev_href }}" class="side-nav-btn prev">{{ translation.nav_prev }}</a>
           {% endif %}
-          {% if next_id %}
+          {% if next_id and is_completed %}
             <a href="{{ next_href }}" class="side-nav-btn next">{{ translation.nav_next }}</a>
           {% endif %}
         </div>

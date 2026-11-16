@@ -36,7 +36,8 @@ pub async fn init_db(database_url: &str) -> Result<SqlitePool, sqlx::Error> {
             session_id     TEXT NOT NULL PRIMARY KEY,
             created_at     TEXT NOT NULL,
             last_active_at TEXT NOT NULL,
-            user_id        INTEGER
+            user_id        INTEGER,
+            revoked        INTEGER NOT NULL DEFAULT 0
         );
         CREATE TABLE IF NOT EXISTS user_stats (
             session_id TEXT PRIMARY KEY,
@@ -90,19 +91,28 @@ pub async fn get_or_create_session(
     let now = Utc::now().to_rfc3339();
 
     if let Some(sid) = session_id_opt {
-        // Check if session exists in DB
-        let row_opt = sqlx::query("SELECT session_id FROM user_sessions WHERE session_id = ?")
+        // Check if session exists in DB (revoked sessions are treated as
+        // absent, so the browser receives a fresh guest session).
+        let row_opt = sqlx::query("SELECT session_id, last_active_at FROM user_sessions WHERE session_id = ? AND revoked = 0")
             .bind(sid)
             .fetch_optional(pool)
             .await?;
 
-        if row_opt.is_some() {
-            // Update last_active_at
-            let _ = sqlx::query("UPDATE user_sessions SET last_active_at = ? WHERE session_id = ?")
-                .bind(&now)
-                .bind(sid)
-                .execute(pool)
-                .await;
+        if let Some(row) = row_opt {
+            // Touch last_active_at at most once per 5 minutes: this used to be
+            // a write on every single request, competing for the SQLite write
+            // lock with quest validation and session creation.
+            let last: String = row.try_get("last_active_at").unwrap_or_default();
+            let stale = chrono::DateTime::parse_from_rfc3339(&last)
+                .map(|dt| Utc::now().signed_duration_since(dt) > chrono::Duration::minutes(5))
+                .unwrap_or(true);
+            if stale {
+                let _ = sqlx::query("UPDATE user_sessions SET last_active_at = ? WHERE session_id = ?")
+                    .bind(&now)
+                    .bind(sid)
+                    .execute(pool)
+                    .await;
+            }
             let stats = get_user_stats(pool, sid).await?;
             return Ok((sid.to_string(), stats));
         }
@@ -144,7 +154,7 @@ pub async fn get_or_create_session(
 /// ensuring XP, achievements, and completed quests survive cookie clears and device switches.
 pub async fn get_user_stats(pool: &SqlitePool, session_id: &str) -> Result<UserStats, sqlx::Error> {
     // Check if session is linked to an account
-    let session_user_row = sqlx::query("SELECT user_id FROM user_sessions WHERE session_id = ?")
+    let session_user_row = sqlx::query("SELECT user_id FROM user_sessions WHERE session_id = ? AND revoked = 0")
         .bind(session_id)
         .fetch_optional(pool)
         .await?;
@@ -413,7 +423,10 @@ pub async fn sync_and_award_achievements(
             "chapter1_conqueror" => ["basics", "flow", "forms", "collections", "strings"]
                 .iter()
                 .all(|&ch_id| {
-                    crate::quests::chapter_quests(ch_id).iter().all(|q| has_q(q.id))
+                    let quests = crate::quests::chapter_quests(ch_id);
+                    // An empty list must not satisfy `all()`: a renamed or
+                    // missing chapter would otherwise unlock the badge for free.
+                    !quests.is_empty() && quests.iter().all(|q| has_q(q.id))
                 }),
             // grand_architect: 50 solved quests **of the Memory Garden** (Rust).
             // The badge text says "of the Memory Garden", so counting quests
@@ -614,7 +627,7 @@ pub async fn get_leaderboard(
     t: &Translation,
 ) -> Result<Vec<LeaderboardItem>, sqlx::Error> {
     // Determine current user_id
-    let cur_user_id: Option<i64> = sqlx::query("SELECT user_id FROM user_sessions WHERE session_id = ?")
+    let cur_user_id: Option<i64> = sqlx::query("SELECT user_id FROM user_sessions WHERE session_id = ? AND revoked = 0")
         .bind(current_session_id)
         .fetch_optional(pool)
         .await?
@@ -631,12 +644,73 @@ pub async fn get_leaderboard(
         avatar_emoji: String,
     }
 
-    let mut entries: Vec<RawEntry> = Vec::new();
-
-    // 1. Registered users
+    // 1. Registered users (one query).
     let reg_rows = sqlx::query("SELECT id, email, nickname FROM users")
         .fetch_all(pool)
         .await?;
+
+    // 2. Quest XP per registered user: one grouped query instead of three
+    // queries per user. MAX() dedupes a quest completed in several sessions
+    // of the same account.
+    let mut user_quests: std::collections::HashMap<i64, (i64, usize)> =
+        std::collections::HashMap::new();
+    let rows = sqlx::query(
+        "SELECT s.user_id AS uid, MAX(qc.xp_awarded) AS xp
+         FROM quest_completions qc
+         JOIN user_sessions s ON s.session_id = qc.session_id
+         WHERE s.user_id IS NOT NULL
+         GROUP BY s.user_id, qc.quest_id",
+    )
+    .fetch_all(pool)
+    .await?;
+    for r in rows {
+        let uid: i64 = r.try_get("uid")?;
+        let xp: i64 = r.try_get("xp").unwrap_or(0);
+        let entry = user_quests.entry(uid).or_insert((0, 0));
+        entry.0 += xp;
+        entry.1 += 1;
+    }
+
+    // 3. Guest quest XP. Guests appear only when they have at least one
+    // completion: a visitor who merely opened /codex used to receive
+    // codex_scholar and a permanent leaderboard row, which let crawlers and
+    // bots flood the board. Achievement-only guests are intentionally absent.
+    let mut guest_quests: std::collections::HashMap<String, (i64, usize)> =
+        std::collections::HashMap::new();
+    let rows = sqlx::query(
+        "SELECT qc.session_id AS sid, MAX(qc.xp_awarded) AS xp
+         FROM quest_completions qc
+         JOIN user_sessions s ON s.session_id = qc.session_id
+         WHERE s.user_id IS NULL
+         GROUP BY qc.session_id, qc.quest_id",
+    )
+    .fetch_all(pool)
+    .await?;
+    for r in rows {
+        let sid: String = r.try_get("sid")?;
+        let xp: i64 = r.try_get("xp").unwrap_or(0);
+        let entry = guest_quests.entry(sid).or_insert((0, 0));
+        entry.0 += xp;
+        entry.1 += 1;
+    }
+
+    // 4. Achievements for every identifier (one query).
+    let mut achievements: std::collections::HashMap<String, (usize, i64)> =
+        std::collections::HashMap::new();
+    let rows = sqlx::query("SELECT user_identifier, achievement_id FROM user_achievements")
+        .fetch_all(pool)
+        .await?;
+    for r in rows {
+        let ident: String = r.try_get("user_identifier")?;
+        let aid: String = r.try_get("achievement_id")?;
+        let entry = achievements.entry(ident).or_insert((0, 0));
+        entry.0 += 1;
+        if let Some(ach) = crate::achievements::find_achievement(&aid) {
+            entry.1 += ach.xp_bonus;
+        }
+    }
+
+    let mut entries: Vec<RawEntry> = Vec::new();
 
     for u in reg_rows {
         let uid: i64 = u.try_get("id")?;
@@ -648,36 +722,11 @@ pub async fn get_leaderboard(
             .map(|n| n.trim().to_string())
             .filter(|n| !n.is_empty());
 
-        let quests_row = sqlx::query(
-            "SELECT COALESCE(SUM(xp), 0) as xp, COUNT(*) as cnt FROM (
-                 SELECT quest_id, MAX(xp_awarded) as xp
-                 FROM quest_completions qc
-                 WHERE qc.session_id IN (SELECT session_id FROM user_sessions WHERE user_id = ?)
-                 GROUP BY quest_id
-             )"
-        )
-        .bind(uid)
-        .fetch_one(pool)
-        .await?;
-
-        let quest_xp: i64 = quests_row.try_get("xp").unwrap_or(0);
-        let completed_quests: i64 = quests_row.try_get("cnt").unwrap_or(0);
-
-        let user_ident = format!("user:{}", uid);
-        let ach_rows = sqlx::query("SELECT achievement_id FROM user_achievements WHERE user_identifier = ?")
-            .bind(&user_ident)
-            .fetch_all(pool)
-            .await?;
-
-        let mut ach_bonus: i64 = 0;
-        let unlocked_achievements = ach_rows.len();
-        for r in ach_rows {
-            if let Ok(aid) = r.try_get::<String, _>("achievement_id") {
-                if let Some(ach) = crate::achievements::find_achievement(&aid) {
-                    ach_bonus += ach.xp_bonus;
-                }
-            }
-        }
+        let (quest_xp, completed_quests) = user_quests.get(&uid).copied().unwrap_or((0, 0));
+        let (unlocked_achievements, ach_bonus) = achievements
+            .get(&format!("user:{}", uid))
+            .copied()
+            .unwrap_or((0, 0));
 
         let is_me = cur_user_id == Some(uid);
         let display_name = nickname.unwrap_or_else(|| mask_email(&email, t));
@@ -687,61 +736,22 @@ pub async fn get_leaderboard(
             is_registered: true,
             is_current_user: is_me,
             quest_xp,
-            completed_quests: completed_quests as usize,
+            completed_quests,
             unlocked_achievements,
             ach_bonus,
             avatar_emoji: if is_me { "🦀".to_string() } else { "🧙‍♂️".to_string() },
         });
     }
 
-    // 2. Active Guest Sessions (unlinked sessions with completions or
-    // achievements). Quest XP is taken straight from the completions ledger,
-    // NOT from the user_stats cache: the cache may be stale, and it used to
-    // already include the achievement bonus — adding the bonus on top of it
-    // double-counted every achievement on the leaderboard (the reported
-    // header-vs-leaderboard XP mismatch).
-    let guest_rows = sqlx::query(
-        "SELECT s.session_id FROM user_sessions s
-         WHERE s.user_id IS NULL
-           AND ( EXISTS(SELECT 1 FROM quest_completions qc WHERE qc.session_id = s.session_id)
-              OR EXISTS(SELECT 1 FROM user_achievements ua
-                        WHERE ua.user_identifier = 'session:' || s.session_id) )"
-    )
-    .fetch_all(pool)
-    .await?;
+    // Stable order for ties: sort guest ids before building the rows.
+    let mut guest_list: Vec<(String, (i64, usize))> = guest_quests.into_iter().collect();
+    guest_list.sort_by(|a, b| a.0.cmp(&b.0));
 
-    for g in guest_rows {
-        let sid: String = g.try_get("session_id")?;
-
-        let quests_row = sqlx::query(
-            "SELECT COALESCE(SUM(xp), 0) as xp, COUNT(*) as cnt FROM (
-                 SELECT quest_id, MAX(xp_awarded) as xp
-                 FROM quest_completions WHERE session_id = ?
-                 GROUP BY quest_id
-             )"
-        )
-        .bind(&sid)
-        .fetch_one(pool)
-        .await?;
-
-        let q_xp: i64 = quests_row.try_get("xp").unwrap_or(0);
-        let c_cnt: i64 = quests_row.try_get("cnt").unwrap_or(0);
-
-        let sess_ident = format!("session:{}", sid);
-        let ach_rows = sqlx::query("SELECT achievement_id FROM user_achievements WHERE user_identifier = ?")
-            .bind(&sess_ident)
-            .fetch_all(pool)
-            .await?;
-
-        let mut ach_bonus: i64 = 0;
-        let unlocked_achievements = ach_rows.len();
-        for r in ach_rows {
-            if let Ok(aid) = r.try_get::<String, _>("achievement_id") {
-                if let Some(ach) = crate::achievements::find_achievement(&aid) {
-                    ach_bonus += ach.xp_bonus;
-                }
-            }
-        }
+    for (sid, (q_xp, c_cnt)) in guest_list {
+        let (unlocked_achievements, ach_bonus) = achievements
+            .get(&format!("session:{}", sid))
+            .copied()
+            .unwrap_or((0, 0));
 
         let is_me = cur_user_id.is_none() && current_session_id == sid;
         let short_id = if sid.len() >= 4 { &sid[..4] } else { &sid };
@@ -752,17 +762,17 @@ pub async fn get_leaderboard(
             is_registered: false,
             is_current_user: is_me,
             quest_xp: q_xp,
-            completed_quests: c_cnt as usize,
+            completed_quests: c_cnt,
             unlocked_achievements,
             ach_bonus,
             avatar_emoji: if is_me { "🦀".to_string() } else { "🌱".to_string() },
         });
     }
 
-    // 3. Fallback NPC Guardians if DB has fewer than 3 players (for a lively podium in fresh environments)
+    // 5. Fallback NPC Guardians if DB has fewer than 3 players (for a lively podium in fresh environments)
     if entries.len() < 3 {
         let guardians = [
-            (&t.leaderboard_npc_guardian_1, 550, 5, 11usize),
+            (&t.leaderboard_npc_guardian_1, 550, 5, crate::achievements::ALL_ACHIEVEMENTS.len()),
             (&t.leaderboard_npc_guardian_2, 480, 5, 10),
             (&t.leaderboard_npc_guardian_3, 410, 5, 9),
         ];
@@ -783,7 +793,7 @@ pub async fn get_leaderboard(
         }
     }
 
-    // 4. Sort: highest total XP, then most achievements, then most quests
+    // 6. Sort: highest total XP, then most achievements, then most quests
     entries.sort_by(|a, b| {
         let total_a = a.quest_xp + a.ach_bonus;
         let total_b = b.quest_xp + b.ach_bonus;
@@ -792,7 +802,7 @@ pub async fn get_leaderboard(
             .then_with(|| b.completed_quests.cmp(&a.completed_quests))
     });
 
-    // 5. Build final LeaderboardItem vector with rank and titles
+    // 7. Build final LeaderboardItem vector with rank and titles
     let mut result = Vec::new();
     for (idx, e) in entries.into_iter().enumerate() {
         let rank = idx + 1;
@@ -827,11 +837,15 @@ pub async fn get_leaderboard(
 
 fn mask_email(email: &str, t: &Translation) -> String {
     if let Some((name, domain)) = email.split_once('@') {
-        if name.len() <= 2 {
+        // Char-based slicing: `&name[..1]` panics on a multi-byte first
+        // character (e.g. a Cyrillic local part), taking /leaderboard down
+        // for every visitor.
+        let count = name.chars().count();
+        if count <= 2 {
             format!("{}***@{}", name, domain)
         } else {
-            let first = &name[..1];
-            let last = &name[name.len() - 1..];
+            let first = name.chars().next().unwrap_or('*');
+            let last = name.chars().last().unwrap_or('*');
             format!("{}***{}@{}", first, last, domain)
         }
     } else {

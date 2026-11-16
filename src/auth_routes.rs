@@ -39,8 +39,10 @@ const SESSION_COOKIE_NAME: &str = "fg_session";
 /// routes.rs; duplicated here so both modules stay dependency-free).
 fn make_session_cookie(session_id: &str) -> HeaderValue {
     let cookie_str = format!(
-        "{}={}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000",
-        SESSION_COOKIE_NAME, session_id
+        "{}={}; Path=/; HttpOnly{}; SameSite=Lax; Max-Age=31536000",
+        SESSION_COOKIE_NAME,
+        session_id,
+        crate::routes::cookie_secure_suffix()
     );
     HeaderValue::from_str(&cookie_str).unwrap_or_else(|_| {
         HeaderValue::from_static("fg_session=anonymous; Path=/")
@@ -74,7 +76,11 @@ fn valid_email(email: &str) -> bool {
 /// Nickname rules: 1..=32 visible characters after trimming.
 fn valid_nickname(nickname: &str) -> bool {
     let n = nickname.trim();
-    !n.is_empty() && n.chars().count() <= 32
+    !n.is_empty()
+        && n.chars().count() <= 32
+        // Control characters (newlines, tabs, NUL) would break the leaderboard
+        // layout even though autoescaping prevents them from becoming markup.
+        && !n.chars().any(char::is_control)
 }
 
 /// Resolve the account linked to the caller's session cookie.
@@ -114,6 +120,11 @@ pub async fn register_handler(
 ) -> Response {
     let nickname = payload.nickname.trim().to_string();
     let email = payload.email.trim().to_lowercase();
+    // Trim once, here, and use the same value for the length check and the
+    // hash. The browser also trims, but recovery / account-change used to
+    // hash the raw value — a password set there with leading/trailing spaces
+    // could never be typed again through the (trimming) login form.
+    let password = payload.password.trim();
 
     if !valid_nickname(&nickname) {
         return api_err(StatusCode::BAD_REQUEST, "Please choose a nickname (1–32 characters).");
@@ -121,7 +132,7 @@ pub async fn register_handler(
     if !valid_email(&email) {
         return api_err(StatusCode::BAD_REQUEST, "Please enter a valid email address.");
     }
-    if payload.password.len() < 8 {
+    if password.chars().count() < 8 {
         return api_err(StatusCode::BAD_REQUEST, "Password must be at least 8 characters.");
     }
 
@@ -145,9 +156,20 @@ pub async fn register_handler(
         }
     }
 
+    // Global daily budget: protects the Brevo free tier (300/day) from being
+    // burned by registration spam. Per-IP limits live in the rate-limit
+    // middleware; this is the last line of defence.
+    if !state.email_budget.try_consume() {
+        tracing::warn!("Daily email budget exhausted; registration for {email} refused");
+        return api_err(
+            StatusCode::TOO_MANY_REQUESTS,
+            "The daily email limit has been reached. Please try again tomorrow.",
+        );
+    }
+
     // The password hash travels inside the confirmation row — the account
     // row is created only when the code is verified (deferred creation).
-    let password_hash = match auth::hash_password(&payload.password) {
+    let password_hash = match auth::hash_password_async(password.to_string()).await {
         Ok(h) => h,
         Err(e) => {
             tracing::error!("hash_password error: {e}");
@@ -213,6 +235,16 @@ pub async fn verify_email_handler(
     ).await {
         Ok(id) => id,
         Err(e) => {
+            // Two tabs can verify the same code (or the address can be
+            // claimed between register and verify). The UNIQUE index is the
+            // last line of defence; report it as a friendly conflict instead
+            // of a generic 500.
+            if e.as_database_error().map(|d| d.is_unique_violation()).unwrap_or(false) {
+                return api_err(
+                    StatusCode::CONFLICT,
+                    "This email is already registered. Try signing in instead.",
+                );
+            }
             tracing::error!("create_verified_user error: {e}");
             return api_err(StatusCode::INTERNAL_SERVER_ERROR, "Database error. Please try again.");
         }
@@ -271,6 +303,7 @@ pub async fn login_handler(
     Json(payload): Json<LoginRequest>,
 ) -> Response {
     let email = payload.email.trim().to_lowercase();
+    let password = payload.password.trim();
 
     let user = match db_auth::find_user_by_email(&state.db, &email).await {
         Ok(u) => u,
@@ -279,15 +312,21 @@ pub async fn login_handler(
             return api_err(StatusCode::INTERNAL_SERVER_ERROR, "Database error. Please try again.");
         }
     };
+    // One generic message for "unknown email", "wrong password" and "legacy
+    // unverified account": the previous wording let anyone enumerate which
+    // addresses have accounts.
     let Some(user) = user else {
-        return api_err(StatusCode::BAD_REQUEST, "No account with this email.");
+        return api_err(StatusCode::BAD_REQUEST, "Invalid email or password.");
     };
     let Some(hash) = user.password_hash.as_deref() else {
-        return api_err(StatusCode::BAD_REQUEST, "This account has no password set. Use password recovery.");
+        return api_err(StatusCode::BAD_REQUEST, "Invalid email or password.");
     };
-    match auth::verify_password(&payload.password, hash) {
+    if !user.email_verified {
+        return api_err(StatusCode::BAD_REQUEST, "Invalid email or password.");
+    }
+    match auth::verify_password_async(password.to_string(), hash.to_string()).await {
         Ok(true) => {}
-        Ok(false) => return api_err(StatusCode::BAD_REQUEST, "Incorrect password."),
+        Ok(false) => return api_err(StatusCode::BAD_REQUEST, "Invalid email or password."),
         Err(e) => {
             tracing::error!("verify_password error: {e}");
             return api_err(StatusCode::INTERNAL_SERVER_ERROR, "Could not verify the password.");
@@ -316,8 +355,9 @@ pub async fn login_handler(
 }
 
 // ---------------------------------------------------------------------------
-// POST /api/auth/logout — fresh guest cookie; the account session is left
-// intact in the DB (NO unlink!), so its progress keeps aggregating forever.
+// POST /api/auth/logout — revoke the current session, then plant a fresh
+// guest cookie. The account row keeps its user_id and completions (XP is
+// aggregated by user_id), but the old cookie no longer authenticates.
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Deserialize, Default)]
@@ -325,11 +365,17 @@ pub struct LogoutRequest {}
 
 pub async fn logout_handler(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(_payload): Json<LogoutRequest>,
 ) -> Response {
+    if let Some(sid) = crate::routes::extract_session_id(&headers) {
+        if let Err(e) = db_auth::revoke_session(&state.db, &sid).await {
+            tracing::error!("revoke_session(logout) error: {e}");
+        }
+    }
+
     // Passing None ignores the incoming cookie and plants a fresh guest
-    // session + issues its cookie. The old account session row keeps its
-    // user_id — it is simply not referenced by this browser anymore.
+    // session + issues its cookie.
     let (fresh_sid, _stats) = match db::get_or_create_session(&state.db, None).await {
         Ok(pair) => pair,
         Err(e) => {
@@ -352,7 +398,7 @@ pub async fn recovery_page_handler(
     headers: HeaderMap,
     Query(params): Query<HomeQuery>,
 ) -> Response {
-    let lang = params.lang.unwrap_or_else(|| i18n::DEF_LANG.to_owned());
+    let lang = crate::routes::lang_from(&params);
     let translation = i18n::get_translation(&lang);
 
     let existing_sid = crate::routes::extract_session_id(&headers);
@@ -420,8 +466,18 @@ pub async fn recovery_request_handler(
         }
     };
     let Some(_user) = user else {
-        return api_err(StatusCode::BAD_REQUEST, "No account with this email.");
+        // Do not reveal whether the address exists: behave exactly like a
+        // successful request (the email simply never arrives).
+        return api_ok();
     };
+
+    if !state.email_budget.try_consume() {
+        tracing::warn!("Daily email budget exhausted; recovery for {email} refused");
+        return api_err(
+            StatusCode::TOO_MANY_REQUESTS,
+            "The daily email limit has been reached. Please try again tomorrow.",
+        );
+    }
 
     let code = auth::generate_confirmation_code();
     if let Err(e) = db_auth::create_confirmation(&state.db, &email, &code, None, None, "recovery").await {
@@ -454,8 +510,9 @@ pub async fn recovery_confirm_handler(
 ) -> Response {
     let email = payload.email.trim().to_lowercase();
     let code = payload.code.trim().to_string();
+    let password = payload.password.trim();
 
-    if payload.password.len() < 8 {
+    if password.chars().count() < 8 {
         return api_err(StatusCode::BAD_REQUEST, "Password must be at least 8 characters.");
     }
 
@@ -481,7 +538,7 @@ pub async fn recovery_confirm_handler(
         return api_err(StatusCode::BAD_REQUEST, "No account with this email.");
     };
 
-    let hash = match auth::hash_password(&payload.password) {
+    let hash = match auth::hash_password_async(password.to_string()).await {
         Ok(h) => h,
         Err(e) => {
             tracing::error!("hash_password error: {e}");
@@ -491,6 +548,14 @@ pub async fn recovery_confirm_handler(
     if let Err(e) = db_auth::update_user_password(&state.db, user.id, &hash).await {
         tracing::error!("update_user_password error: {e}");
         return api_err(StatusCode::INTERNAL_SERVER_ERROR, "Database error. Please try again.");
+    }
+
+    // A password reset must invalidate every existing session: otherwise a
+    // stolen cookie survives the very action meant to lock the attacker out.
+    // The rows keep user_id + completions, so the account's XP is preserved;
+    // `revoked = 1` only makes the old cookies stop authenticating.
+    if let Err(e) = db_auth::revoke_all_sessions(&state.db, user.id).await {
+        tracing::error!("revoke_all_sessions(recovery) error: {e}");
     }
 
     api_ok()
@@ -507,7 +572,7 @@ pub async fn account_handler(
 ) -> Response {
     // Guests have nothing to tune here — send them to the home page, but keep
     // the language they were reading in.
-    let lang = params.lang.unwrap_or_else(|| i18n::DEF_LANG.to_owned());
+    let lang = crate::routes::lang_from(&params);
     let Some(existing_sid) = crate::routes::extract_session_id(&headers) else {
         return Redirect::to(&format!("/?lang={lang}")).into_response();
     };
@@ -633,6 +698,14 @@ pub async fn account_email_request_handler(
         }
     }
 
+    if !state.email_budget.try_consume() {
+        tracing::warn!("Daily email budget exhausted; email change for {} refused", user.id);
+        return api_err(
+            StatusCode::TOO_MANY_REQUESTS,
+            "The daily email limit has been reached. Please try again tomorrow.",
+        );
+    }
+
     let code = auth::generate_confirmation_code();
     let purpose = format!("email_change:{}", user.id);
     if let Err(e) = db_auth::create_confirmation(&state.db, &new_email, &code, None, None, &purpose).await {
@@ -672,6 +745,23 @@ pub async fn account_email_confirm_handler(
     let code = payload.code.trim().to_string();
     if !valid_email(&new_email) {
         return api_err(StatusCode::BAD_REQUEST, "Please enter a valid email address.");
+    }
+    if new_email.eq_ignore_ascii_case(&user.email) {
+        return api_err(StatusCode::BAD_REQUEST, "This is already your email.");
+    }
+
+    // Check uniqueness BEFORE consuming the code. Otherwise a conflict burns
+    // the confirmation and the user has to request a fresh code just to see
+    // the error; the UNIQUE index still guards the final UPDATE.
+    match db_auth::find_user_by_email(&state.db, &new_email).await {
+        Ok(Some(other)) if other.id != user.id => {
+            return api_err(StatusCode::CONFLICT, "That email is already in use by another account.");
+        }
+        Ok(_) => {}
+        Err(e) => {
+            tracing::error!("find_user_by_email error: {e}");
+            return api_err(StatusCode::INTERNAL_SERVER_ERROR, "Database error. Please try again.");
+        }
     }
 
     let purpose = format!("email_change:{}", user.id);
@@ -715,12 +805,15 @@ pub async fn account_password_handler(
     headers: HeaderMap,
     Json(payload): Json<PasswordChangeRequest>,
 ) -> Response {
-    let (_sid, user) = match require_session_user(&state, &headers).await {
+    let (sid, user) = match require_session_user(&state, &headers).await {
         Ok(pair) => pair,
         Err(resp) => return resp,
     };
 
-    if payload.new_password.len() < 8 {
+    let old_password = payload.old_password.trim();
+    let new_password = payload.new_password.trim();
+
+    if new_password.chars().count() < 8 {
         return api_err(StatusCode::BAD_REQUEST, "The new password must be at least 8 characters.");
     }
 
@@ -728,7 +821,7 @@ pub async fn account_password_handler(
         return api_err(StatusCode::BAD_REQUEST,
             "This account has no password to verify. Recover it via email instead.");
     };
-    match auth::verify_password(&payload.old_password, hash) {
+    match auth::verify_password_async(old_password.to_string(), hash.to_string()).await {
         Ok(true) => {}
         Ok(false) => return api_err(StatusCode::BAD_REQUEST,
             "The current password is incorrect. Recover it via email instead."),
@@ -738,7 +831,7 @@ pub async fn account_password_handler(
         }
     }
 
-    let new_hash = match auth::hash_password(&payload.new_password) {
+    let new_hash = match auth::hash_password_async(new_password.to_string()).await {
         Ok(h) => h,
         Err(e) => {
             tracing::error!("hash_password error: {e}");
@@ -748,6 +841,13 @@ pub async fn account_password_handler(
     if let Err(e) = db_auth::update_user_password(&state.db, user.id, &new_hash).await {
         tracing::error!("update_user_password error: {e}");
         return api_err(StatusCode::INTERNAL_SERVER_ERROR, "Database error. Please try again.");
+    }
+
+    // Keep this device signed in, but revoke every other session of the
+    // account — a password change is the natural moment to kick out unknown
+    // devices. XP survives because the rows keep user_id + completions.
+    if let Err(e) = db_auth::revoke_other_sessions(&state.db, user.id, &sid).await {
+        tracing::error!("revoke_other_sessions(password change) error: {e}");
     }
 
     api_ok()
