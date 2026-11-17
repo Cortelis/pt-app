@@ -92,17 +92,17 @@
             <path d="M22 66 C22 34 38 18 50 18 C62 18 78 34 78 66 C78 78 64 82 50 82 C36 82 22 78 22 66 Z" fill="url(#fgLogoShell)"/>
             {# sheen #}
             <ellipse cx="41" cy="32" rx="12" ry="6" transform="rotate(-16 41 32)" fill="#FFFFFF" opacity="0.25"/>
-            <!-- huge glossy eyes -->
+            {# huge glossy eyes #}
             <circle cx="38" cy="56" r="10" fill="#3A2417"/>
             <circle cx="35" cy="53" r="3.8" fill="#FFFFFF"/>
             <circle cx="41" cy="59" r="1.7" fill="#FFFFFF" opacity="0.85"/>
             <circle cx="62" cy="56" r="10" fill="#3A2417"/>
             <circle cx="59" cy="53" r="3.8" fill="#FFFFFF"/>
             <circle cx="65" cy="59" r="1.7" fill="#FFFFFF" opacity="0.85"/>
-            <!-- blush -->
+            {# blush #}
             <ellipse cx="27" cy="64" rx="6" ry="3.5" fill="#FF8FA3" opacity="0.6"/>
             <ellipse cx="73" cy="64" rx="6" ry="3.5" fill="#FF8FA3" opacity="0.6"/>
-            <!-- ω smile -->
+            {# ω smile #}
             <path d="M42 66 Q46 71 50 67 Q54 71 58 66" stroke="#7A2A10" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </span>
@@ -112,17 +112,17 @@
         </div>
       </a>
 
-      <!-- Page Navigation lives in the BOTTOM DOCK below (MPA links) -->
+      {# Page Navigation lives in the BOTTOM DOCK below (MPA links) #}
 
       <nav class="nav-actions">
-        <!-- Player XP Counter Pill (SQLite Synced) -->
+        {# Player XP Counter Pill (SQLite Synced) #}
         <div class="xp-badge" title="{{ translation.xp_counter_label }}">
           <span class="xp-icon">✨</span>
           <span id="player-xp-counter" class="xp-value">{{ user_stats.xp }}</span>
           <span class="xp-unit">{{ translation.xp_counter_label }}</span>
         </div>
 
-        <!-- Language Picker -->
+        {# Language Picker #}
         <select id="lang-picker" class="lang-picker" title="{{ translation.select_language }}">
           <option value="ru" {% if lang == "ru" %}selected{% endif %}>Русский</option>
           <option value="en" {% if lang == "en" %}selected{% endif %}>English</option>
@@ -132,28 +132,28 @@
           <option value="ja" {% if lang == "ja" %}selected{% endif %}>日本語</option>
         </select>
 
-        <!-- Theme Picker -->
+        {# Theme Picker #}
         <select id="theme-picker" class="theme-picker" title="{{ translation.select_theme }}">
           <option value="dark">🌙 {{ translation.theme_dark }}</option>
           <option value="light">☀️ {{ translation.theme_light }}</option>
           <option value="system">💻 {{ translation.theme_system }}</option>
         </select>
 
-        <!-- Pink CTA: always visible, always points at the game library
-             (/adventures), which since v0.1.0 is a catalog of every world. -->
+        {# Pink CTA: always visible, always points at the game library
+             (/adventures), which since v0.1.0 is a catalog of every world. #}
         <a href="/adventures?lang={{ lang }}" class="btn-play-header">🪄 {{ translation.start_adventure }}</a>
 
-        <!-- Auth actions live in the BOTTOM DOCK (same element IDs,
-             app.js modal wiring keeps working unchanged) -->
+        {# Auth actions live in the BOTTOM DOCK (same element IDs,
+             app.js modal wiring keeps working unchanged) #}
       </nav>
     </div>
   </header>
 
-  <!-- ================================================================
+  {# ================================================================
        AUTH MODALS
-       ================================================================ -->
+       ================================================================ #}
 
-  <!-- Login Modal -->
+  {# Login Modal #}
   <div class="modal-overlay" id="modal-login" hidden style="display: none" aria-modal="true" role="dialog">
     <div class="modal-card">
       <button class="modal-close" aria-label="Close" data-modal-close="modal-login">✕</button>
@@ -183,13 +183,13 @@
     </div>
   </div>
 
-  <!-- Register Modal (2-step) -->
+  {# Register Modal (2-step) #}
   <div class="modal-overlay" id="modal-register" hidden style="display: none" aria-modal="true" role="dialog">
     <div class="modal-card">
       <button class="modal-close" aria-label="Close" data-modal-close="modal-register">✕</button>
       <h2 class="modal-title">🌱 {{ translation.auth_register }}</h2>
 
-      <!-- Step 1: nickname + email + password -->
+      {# Step 1: nickname + email + password #}
       <div class="auth-step" id="register-step-1">
         <form class="auth-form" id="form-register" novalidate>
           <label class="auth-label">
@@ -218,7 +218,7 @@
         </p>
       </div>
 
-      <!-- Step 2: confirmation code -->
+      {# Step 2: confirmation code #}
       <div class="auth-step" id="register-step-2" hidden>
         <p class="auth-info-text">{{ translation.auth_email_sent }}</p>
         <p class="auth-info-text auth-info-hint">{{ translation.auth_email_sent_multi_hint }}</p>
@@ -235,7 +235,7 @@
     </div>
   </div>
 
-  <!-- Logout Confirmation Modal -->
+  {# Logout Confirmation Modal #}
   <div class="modal-overlay" id="modal-logout-confirm" hidden style="display: none" aria-modal="true" role="dialog">
     <div class="modal-card">
       <button class="modal-close" aria-label="Close" data-modal-close="modal-logout-confirm">✕</button>
@@ -247,12 +247,12 @@
     </div>
   </div>
 
-  <!-- Main Content Body -->
+  {# Main Content Body #}
   <main class="main-content">
     {% block content %}{% endblock %}
   </main>
 
-  <!-- Footer -->
+  {# Footer #}
   <footer class="footer">
     <div class="footer-container">
       <div>
@@ -265,7 +265,7 @@
     </div>
   </footer>
 
-  <!-- ================================================================
+  {# ================================================================
        BOTTOM NAVIGATION DOCK
        Floating pill fixed to the bottom-center of the viewport:
        page links (icon above label) on the left, auth buttons behind
@@ -274,7 +274,7 @@
        Icons are inline vector SVGs stroked with currentColor — their
        hue is themed per icon in layout.css (vivid in dark, soft grey
        in light).
-       ================================================================ -->
+       ================================================================ #}
   <nav class="dock-nav" id="dock-nav" aria-label="Main navigation">
     <a href="/?lang={{ lang }}" class="dock-btn dock-home {% if active_page == 'home' %}active{% endif %}">
       <span class="dock-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.2 12 4.4l8 6.8"/><path d="M6.2 10.2v9.4h11.6v-9.4"/><path d="M10.2 19.6v-5h3.6v5"/></svg></span>
@@ -293,7 +293,7 @@
       <span class="dock-label">{{ translation.nav_leaderboard_short }}</span>
     </a>
 
-    <!-- Account cabinet: visible only when signed in -->
+    {# Account cabinet: visible only when signed in #}
     <a href="/account?lang={{ lang }}" class="dock-btn dock-account"
       {% if not user_stats.user_email %}hidden style="display: none;"{% endif %}
     >
@@ -303,7 +303,7 @@
 
     <span class="dock-sep" aria-hidden="true"></span>
 
-    <!-- Guest state -->
+    {# Guest state #}
       <button type="button" class="dock-btn dock-sprout" id="btn-open-register"
         {% if lang == "ru" %} style="gap: 0.3rem;"{% endif %}
         {% if user_stats.user_email %}hidden style="display: none;"{% endif %}
@@ -319,7 +319,7 @@
         <span class="dock-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8.2" cy="12" r="3.4"/><path d="M11.6 12h8.8M16.6 12v2.7M19.8 12v3.4"/></svg></span>
         <span class="dock-label">{{ translation.auth_login }}</span>
       </button>
-    <!-- Logged-in state -->
+    {# Logged-in state #}
       <button type="button" class="dock-btn dock-exit" id="btn-logout"
         title="{% if user_stats.user_email %}{{ translation.auth_logged_in_as }}: {{ user_stats.user_email }}{% endif %}"
         {% if not user_stats.user_email %}hidden style="display: none;"{% endif %}

@@ -982,7 +982,7 @@ function initLigaturePlayground() {
     syncPlay(); 
   }
 
-  // --- register button in the play section opens the real modal ---
+
   document.getElementById('home-open-register')?.addEventListener('click', () => {
     const m = document.getElementById('modal-register');
     if (m) {
@@ -1030,7 +1030,7 @@ function initAccountUI() {
     if (el) { el.textContent = ''; el.hidden = true; }
   };
 
-  // --- Nickname -------------------------------------------------
+
   const formNickname = document.getElementById('form-nickname');
   const nicknameStatus = document.getElementById('nickname-status');
 
@@ -1065,7 +1065,7 @@ function initAccountUI() {
     }
   });
 
-  // --- Email change (2 steps) -----------------------------------
+
   const formEmail1 = document.getElementById('form-email-1');
   const formEmail2 = document.getElementById('form-email-2');
   const emailStep1 = document.getElementById('email-step-1');
@@ -1097,7 +1097,7 @@ function initAccountUI() {
       });
       const data = await resp.json();
       if (data.ok) {
-        // The password has done its job — don't keep it in the DOM.
+
         const pwInput = document.getElementById('input-email-password');
         if (pwInput) pwInput.value = '';
         emailStep1.hidden = true;
@@ -1134,7 +1134,7 @@ function initAccountUI() {
       });
       const data = await resp.json();
       if (data.ok) {
-        // Full reload: the dock/title now shows the new email.
+
         window.location.reload();
       } else {
         setStatus(emailStatus2, data.error || 'Invalid code.', 'err');
@@ -1146,7 +1146,7 @@ function initAccountUI() {
     }
   });
 
-  // --- Password change -------------------------------------------
+
   const formPassword = document.getElementById('form-password');
   const passwordStatus = document.getElementById('password-status');
 
@@ -1183,7 +1183,7 @@ function initAccountUI() {
     }
   });
 
-  // --- Sign out other devices -------------------------------------
+
   const btnOthers = document.getElementById('btn-signout-others');
   const sessionsStatus = document.getElementById('sessions-status');
 
@@ -1198,7 +1198,7 @@ function initAccountUI() {
       });
       const data = await resp.json();
       if (data.ok) {
-        // Progress from the kicked sessions is merged into THIS session.
+
         window.location.reload();
       } else {
         setStatus(sessionsStatus, data.error || 'Failed to sign out other devices.', 'err');
@@ -1210,7 +1210,7 @@ function initAccountUI() {
     }
   });
 
-  // --- Danger zone: reset progress / delete account --------------
+
   const btnReset = document.getElementById('btn-reset-progress');
   const resetStatus = document.getElementById('reset-status');
   const formDelete = document.getElementById('form-delete-account');
@@ -1232,7 +1232,7 @@ function initAccountUI() {
       const data = await resp.json();
       if (data.ok) {
         setStatus(resetStatus, document.body.dataset.tResetDone || 'Progress wiped.', 'ok');
-        // Reload so the header XP counter and the cabinet show zeroes.
+
         setTimeout(() => window.location.reload(), 1400);
       } else {
         setStatus(resetStatus, data.error || 'Failed to reset progress.', 'err');
@@ -1269,7 +1269,7 @@ function initAccountUI() {
       const data = await resp.json();
       if (data.ok) {
         setStatus(deleteStatus, document.body.dataset.tDeleteDone || 'Account deleted.', 'ok');
-        // The server already planted a fresh guest session; go home.
+
         const lang = document.body.dataset.lang || 'en';
         setTimeout(() => { window.location.href = `/?lang=${lang}`; }, 1600);
       } else {
@@ -1308,7 +1308,7 @@ function initRecoveryUI() {
 
   let pendingEmail = '';
 
-  // Step 1 — request the code
+
   form1?.addEventListener('submit', async (e) => {
     e.preventDefault();
     clearStatus(status1);
@@ -1342,7 +1342,7 @@ function initRecoveryUI() {
     }
   });
 
-  // Step 2 — code + new password
+
   form2?.addEventListener('submit', async (e) => {
     e.preventDefault();
     clearStatus(status2);

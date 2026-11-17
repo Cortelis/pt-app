@@ -38,12 +38,12 @@
     </div>
   </div>
 
-  <!-- Hero Mascot Card (Authentic Ferris the Crab) -->
+  {# Hero Mascot Card (Authentic Ferris the Crab) #}
   <div class="hero-mascot-card">
     <div class="mascot-svg-wrap">
-      <!-- Ferris Cozy — the kawaii semi-anime mascot, with twinkling
+      {# Ferris Cozy — the kawaii semi-anime mascot, with twinkling
            sparkles (partials/fg_cozy_spark.tera). On a WRONG answer
-           app.js swaps in the grumpy twin below (partials/fg_grumpy.tera). -->
+           app.js swaps in the grumpy twin below (partials/fg_grumpy.tera). #}
       <svg id="mascot-cozy" class="fg-svg" width="170" height="145" viewBox="0 0 200 170" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ferris">
         {% include "partials/fg_cozy_spark.tera" %}
       </svg>
@@ -60,7 +60,7 @@
   </div>
 </section>
 
-<!-- Device Adaptive Banner -->
+{# Device Adaptive Banner #}
 <section class="adaptive-banner">
   <div class="banner-text">
     <div class="banner-title">
@@ -97,7 +97,7 @@
   </div>
 </section>
 
-<!-- Interactive First Spell Rust Playground -->
+{# Interactive First Spell Rust Playground #}
 <section id="playground" class="playground-section">
   <div class="section-header">
     <div class="title-group">
@@ -151,7 +151,7 @@
   </div>
 </section>
 
-<!-- Future Language Worlds & Roadmap Section (Stage 2 Addition) -->
+{# Future Language Worlds & Roadmap Section (Stage 2 Addition) #}
 <section id="roadmap" class="roadmap-section">
   <div class="section-header">
     <div class="title-group">
@@ -162,7 +162,7 @@
   </div>
 
   <div class="worlds-grid">
-    <!-- 1. Rust (Active) -->
+    {# 1. Rust (Active) #}
     <div class="world-card active">
       <div class="world-card-header">
         <div class="world-icon">🦀</div>
@@ -178,7 +178,7 @@
       <a class="world-open" href="/rust/adventures?lang={{ lang }}">🦀 {{ translation.games_play }}</a>
     </div>
 
-    <!-- 2. Python (Active since v0.1.0) -->
+    {# 2. Python (Active since v0.1.0) #}
     <div class="world-card active">
       <div class="world-card-header">
         <div class="world-icon">🐍</div>
@@ -194,7 +194,7 @@
       <a class="world-open" href="/python/adventures?lang={{ lang }}">🐍 {{ translation.games_play }}</a>
     </div>
 
-    <!-- 3. Node.js (Active since v0.2.0) -->
+    {# 3. Node.js (Active since v0.2.0) #}
     <div class="world-card active">
       <div class="world-card-header">
         <div class="world-icon">🟩</div>
@@ -210,7 +210,7 @@
       <a class="world-open" href="/node/adventures?lang={{ lang }}">🟩 {{ translation.games_play }}</a>
     </div>
 
-    <!-- 4. Go (Active since v0.3.0) -->
+    {# 4. Go (Active since v0.3.0) #}
     <div class="world-card active">
       <div class="world-card-header">
         <div class="world-icon">🐹</div>
@@ -228,7 +228,7 @@
   </div>
 </section>
 
-<!-- PWA / Add to Home Screen Animated Widget Section -->
+{# PWA / Add to Home Screen Animated Widget Section #}
 <section id="pwa-guide" class="pwa-widget-section">
   <div class="pwa-info">
     <div class="pwa-badge">📱 {{ translation.pwa_section_badge }}</div>
@@ -286,9 +286,9 @@
   </div>
 </section>
 
-<!-- ================================================================
+{# ================================================================
      DEVICES & LANGUAGES — the garden follows you everywhere
-     ================================================================ -->
+     ================================================================ #}
 <section class="feature-section" id="devices-section">
   <div class="section-header">
     <div class="title-group">
@@ -370,9 +370,9 @@
   </div>
 </section>
 
-<!-- ================================================================
+{# ================================================================
      ARTICLES — the Knowledge Codex
-     ================================================================ -->
+     ================================================================ #}
 <section class="feature-section" id="articles-section">
   <div class="section-header">
     <div class="title-group">
@@ -400,9 +400,9 @@
   </div>
 </section>
 
-<!-- ================================================================
+{# ================================================================
      PLAY — with or without registration
-     ================================================================ -->
+     ================================================================ #}
 <section class="feature-section" id="play-section">
   <div class="section-header">
     <div class="title-group">
@@ -449,9 +449,9 @@
   </div>
 </section>
 
-<!-- ================================================================
+{# ================================================================
      PROGRESS SAFETY — guest progress transfer & cookie save
-     ================================================================ -->
+     ================================================================ #}
 <section class="feature-section" id="progress-section">
   <div class="section-header">
     <div class="title-group">
@@ -495,9 +495,9 @@
   </div>
 </section>
 
-<!-- ================================================================
+{# ================================================================
      FONTS & LIGATURES — Google Sans + JetBrains Mono
-     ================================================================ -->
+     ================================================================ #}
 <section class="feature-section" id="fonts-section">
   <div class="section-header">
     <div class="title-group">
@@ -560,7 +560,7 @@
     </div>
     <div class="lig-row" style="--row-i: 6">
       <div class="lig-formula"><code>&lt;</code><span class="lig-op">+</span><code>!</code><span class="lig-op">+</span><code>-</code><span class="lig-op">+</span><code>-</code><span class="lig-eq">=</span><code class="lig-result">&lt;!--</code></div>
-      <div class="lig-typer" data-seq="<!--" data-pause="2200"><span class="lig-typed"></span><span class="lig-caret"></span></div>
+      <div class="lig-typer" data-seq="{#" data-pause="2200"><span class="lig-typed"></span><span class="lig-caret"></span></div>
     </div>
     <div class="lig-row" style="--row-i: 7">
       <div class="lig-formula"><code>&lt;</code><span class="lig-op">+</span><code>#</code><span class="lig-op">+</span><code>-</code><span class="lig-op">+</span><code>-</code><span class="lig-eq">=</span><code class="lig-result">&lt;#--</code></div>
@@ -568,7 +568,7 @@
     </div>
     <div class="lig-row" style="--row-i: 8">
       <div class="lig-formula"><code>-</code><span class="lig-op">+</span><code>-</code><span class="lig-op">+</span><code>&gt;</code><span class="lig-eq">=</span><code class="lig-result">--&gt;</code></div>
-      <div class="lig-typer" data-seq="-->" data-pause="2200"><span class="lig-typed"></span><span class="lig-caret"></span></div>
+      <div class="lig-typer" data-seq="#}" data-pause="2200"><span class="lig-typed"></span><span class="lig-caret"></span></div>
     </div>
     <div class="lig-row" style="--row-i: 9">
       <div class="lig-formula"><code>-</code><span class="lig-op">+</span><code>&gt;</code><span class="lig-eq">=</span><code class="lig-result">-&gt;</code></div>
@@ -587,11 +587,11 @@
   <form class="lig-play" id="lig-play-form" autocomplete="off">
     <label class="lig-play-label" for="lig-play-input">{{ translation.home_fonts_play_label }}</label>
     <div class="lig-play-stage">
-      <!-- Chromium/Blink breaks JetBrains Mono ligatures inside <input> and
+      {# Chromium/Blink breaks JetBrains Mono ligatures inside <input> and
            [contenteditable] (typing right of a ligature visually eats its
            first glyph). The quest-runner workaround, reused: the real
            <input> is invisible (value holder for JS), the visible <output>
-           mirror renders every ligature correctly. -->
+           mirror renders every ligature correctly. #}
       <input type="text" id="lig-play-input" name="lig_play" class="lig-play-real" maxlength="32"
         autocomplete="off" spellcheck="false" autocapitalize="off">
       <output for="lig-play-input" id="lig-play-mirror" class="lig-play-mirror"
