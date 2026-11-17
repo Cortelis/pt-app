@@ -1,17 +1,4 @@
-/* ============================================================
-   Ferris Garden — Sky Layer
-   Fixed decorative starfield behind every page.
-   * Dark theme:  pale twinkling stars + a glowing moon
-   * Light theme: pastel blue/violet/pink gradient stars + a warm sun
-   * A faint square node-lattice (64px grid, 1px edges, glowing
-     3px dots at the intersections) spans the whole sky.
-   The orb (moon/sun) drifts with a slow scroll parallax
-   (see initSkyParallax() in static/js/app.js — the orb moves up
-   about 6x slower than the scroll, mirroring the reference site).
-   The layer is aria-hidden and pointer-events: none: purely
-   decorative. z-index: -1 paints it above the html background
-   but below all page content (bg lives on `html`, not body).
-   ============================================================ */
+
 
 .sky-layer {
   position: fixed;
@@ -21,7 +8,7 @@
   pointer-events: none;
 }
 
-/* Depth veil: deepens the night sky without altering page tokens */
+
 .sky-veil {
   position: absolute;
   inset: 0;
@@ -41,18 +28,7 @@
   );
 }
 
-/* ------------------------------------------------------------
-   Node lattice: a regular 64px square grid.
-   * Edges: two 1px linear-gradient rules, just barely visible —
-     "more or less distinct, though faint".
-   * Nodes: 3px dots (radius 1.5px) painted with a radial gradient
-     centered at (6px, 6px) of each tile; the layer is shifted
-     -6px so the dots land exactly on the line intersections.
-     A second radial paints a soft blurred glow halo behind each
-     dot so it reads clearly in both themes.
-   Dark: nodes pale & bright, noticeably stronger than edges.
-   Light: nodes light gray, still stronger than the faint edges.
-   ------------------------------------------------------------ */
+
 .sky-grid {
   position: absolute;
   inset: 0;
@@ -79,16 +55,7 @@
   --grid-node-glow: rgba(120, 132, 156, 0.20);
 }
 
-/* ------------------------------------------------------------
-   Star layers: one shared box-shadow map per layer, theme-tinted
-   through --star-c. Every star is drawn twice: a crisp core and
-   a soft blurred glow shadow around it (the glow makes the tiniest
-   stars read clearly — a human-eye trick suggested for starfields).
-   Layer census:  base a/b/c (44+34+26) + dense a/b/c (44+34+26)
-   are visible in BOTH themes (dark total = 208 stars, i.e. 2x the
-   previous density by area); extra y/z (104+104) join them only
-   in the light theme (light total = 416, i.e. 4x by area).
-   ------------------------------------------------------------ */
+
 .sky-stars {
   position: absolute;
   top: 0;
@@ -99,7 +66,7 @@
   background: transparent;
 }
 
-/* Tiny stars */
+
 .sky-stars-a {
   width: 1px;
   height: 1px;
@@ -153,7 +120,7 @@
   animation: sky-twinkle 4.6s ease-in-out infinite;
 }
 
-/* Medium stars */
+
 .sky-stars-b {
   width: 1.4px;
   height: 1.4px;
@@ -197,7 +164,7 @@
   animation: sky-twinkle 6.4s ease-in-out -2.1s infinite;
 }
 
-/* Larger, brighter stars */
+
 .sky-stars-c {
   width: 1.9px;
   height: 1.9px;
@@ -233,7 +200,7 @@
   animation: sky-twinkle 8.2s ease-in-out -5.3s infinite;
 }
 
-/* Dense small stars — seed 5150 (theme x2) */
+
 .sky-stars-dense-a {
   width: 1px; height: 1px;
   --star-c: rgba(255, 255, 255, 0.78);
@@ -286,7 +253,7 @@
   animation: sky-twinkle 5.2s ease-in-out -1.3s infinite;
 }
 
-/* Dense medium stars — seed 8675309 (theme x2) */
+
 .sky-stars-dense-b {
   width: 1.4px; height: 1.4px;
   --star-c: rgba(219, 230, 255, 0.82);
@@ -329,7 +296,7 @@
   animation: sky-twinkle 7.1s ease-in-out -3.7s infinite;
 }
 
-/* Dense bright stars — seed 13371337 (theme x2) */
+
 .sky-stars-dense-c {
   width: 1.9px; height: 1.9px;
   --star-c: rgba(255, 255, 255, 0.88);
@@ -364,7 +331,7 @@
   animation: sky-twinkle 9.4s ease-in-out -6.1s infinite;
 }
 
-/* Extra small stars — seed 424242 (light theme only, x4 total) */
+
 .sky-stars-extra-y {
   width: 1px; height: 1px;
   --star-c: rgba(255, 255, 255, 0.75);
@@ -477,7 +444,7 @@
   animation: sky-twinkle 4.9s ease-in-out -0.8s infinite;
 }
 
-/* Extra medium stars — seed 902107 (light theme only, x4 total) */
+
 .sky-stars-extra-z {
   width: 1.4px; height: 1.4px;
   --star-c: rgba(255, 255, 255, 0.80);
@@ -590,7 +557,7 @@
   animation: sky-twinkle 8.6s ease-in-out -4.4s infinite;
 }
 
-/* Light theme: same maps, pastel blue/violet/pink tints */
+
 [data-theme="light"] .sky-stars-a {
   --star-c: rgba(56, 189, 248, 0.75);
   --star-glow: rgba(56, 189, 248, 0.22);
@@ -624,9 +591,7 @@
   --star-glow: rgba(249, 168, 212, 0.16);
 }
 
-/* The two "extra" layers only join the sky in the light theme,
-   so the light sky holds 4x the stars by area while the dark one
-   holds exactly 2x. */
+
 .sky-stars-extra-y,
 .sky-stars-extra-z {
   display: none;
@@ -641,10 +606,7 @@
   50% { opacity: 0.55; }
 }
 
-/* ------------------------------------------------------------
-   Sparkle stars (4-rayed). Warm white in the dark theme,
-   violet/pink in the light one. A gentle breathing pulse.
-   ------------------------------------------------------------ */
+
 .sky-spark {
   position: absolute;
   width: 16px;
@@ -672,10 +634,7 @@
   50%      { opacity: 0.95; transform: rotate(8deg) scale(1.15); }
 }
 
-/* ------------------------------------------------------------
-   The orb: a glowing moon (dark) / warm sun (light). It lives in
-   .sky-parallax, which app.js translates by -scrollY / 6.
-   ------------------------------------------------------------ */
+
 .sky-parallax {
   position: absolute;
   inset: 0;
@@ -713,7 +672,7 @@
     0 0 120px 44px rgba(255, 190, 80, 0.28);
 }
 
-/* Motion-sensitive users get a calm static sky */
+
 @media (prefers-reduced-motion: reduce) {
   .sky-stars-a, .sky-stars-b, .sky-stars-c,
   .sky-stars-dense-a, .sky-stars-dense-b, .sky-stars-dense-c,

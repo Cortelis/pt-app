@@ -9,20 +9,20 @@
 {% block content %}
 <div class="adventures-container">
 
-  <!-- Breadcrumb: the game library is the new root -->
+  {# Breadcrumb: the game library is the new root #}
   <nav class="chapter-breadcrumbs" aria-label="Breadcrumb">
     <a href="/adventures?lang={{ lang }}" class="crumb-link">{{ translation.games_badge }}</a>
     <span class="crumb-sep">/</span>
     <span class="crumb-current">{{ game.icon }} {{ game.name }}</span>
   </nav>
 
-  <!-- Game Hero -->
+  {# Game Hero #}
   <header class="adventures-hero">
     <div class="adventures-badge">{{ game.icon }} {{ game.name }} &bull; {{ game.edition }}</div>
     <h1 class="adventures-title">{{ game_title }}</h1>
     <p class="adventures-subtitle">{{ game_subtitle }}</p>
 
-    <!-- Player Stats Overview Bar (per-game completion, shared XP purse) -->
+    {# Player Stats Overview Bar (per-game completion, shared XP purse) #}
     <div class="stats-overview-bar">
       <div class="stat-card">
         <span class="stat-icon">✨</span>
@@ -67,7 +67,7 @@
   </div>
   {% endif %}
 
-  <!-- Chapter cards grid: each chapter is its own paginated path -->
+  {# Chapter cards grid: each chapter is its own paginated path #}
   <section class="realm-section active-realm">
     <div class="chapters-grid">
       {% for ch in chapters %}

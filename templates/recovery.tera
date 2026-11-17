@@ -9,13 +9,13 @@
 {% block content %}
 <div class="account-container recovery-container">
 
-  <!-- Hero Header -->
+  {# Hero Header #}
   <header class="account-hero">
     <div class="account-badge">{{ translation.recovery_badge }}</div>
     <h1 class="account-title">{{ translation.recovery_title }}</h1>
     <p class="account-desc">{{ translation.recovery_desc }}</p>
 
-    <!-- Grumpy-then-cozy Ferris companion -->
+    {# Grumpy-then-cozy Ferris companion #}
     <div class="mascot-speech-bubble">
       <div class="mascot-mini-avatar">
         <svg class="fg-svg" width="36" height="28" viewBox="0 0 18 14" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pixel Ferris">{% include "partials/fg_pixel.tera" %}</svg>
@@ -26,9 +26,9 @@
 
   <div class="account-grid recovery-grid">
 
-    <!-- ============================================================
+    {# ============================================================
          Step 1 — email → 6-digit code (purpose = 'recovery')
-         ============================================================ -->
+         ============================================================ #}
     <section class="account-card" id="recovery-step-1">
       <h2 class="account-card-title">📬 {{ translation.auth_send_code }}</h2>
 
@@ -42,9 +42,9 @@
       </form>
     </section>
 
-    <!-- ============================================================
+    {# ============================================================
          Step 2 — code + the newly forged password
-         ============================================================ -->
+         ============================================================ #}
     <section class="account-card" id="recovery-step-2" hidden>
       <h2 class="account-card-title">⚒️ {{ translation.recovery_new_password }}</h2>
 
@@ -68,9 +68,9 @@
       <p class="account-note">{{ translation.auth_email_sent_multi_hint }}</p>
     </section>
 
-    <!-- ============================================================
+    {# ============================================================
          Success panel
-         ============================================================ -->
+         ============================================================ #}
     <section class="account-card" id="recovery-success-card" hidden>
       <h2 class="account-card-title">🌸 {{ translation.recovery_title }}</h2>
       <p class="account-info-text recovery-success-text">{{ translation.recovery_success }}</p>

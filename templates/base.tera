@@ -30,7 +30,7 @@
       data-t-recovery-step2="{{ translation.recovery_step2_intro }}"
 >
 
-  <!-- ================================================================
+  {# ================================================================
        SKY LAYER — decorative starfield behind every page.
        Dark theme: pale twinkling stars + a glowing moon.
        Light theme: pastel blue/violet/pink stars + a warm sun.
@@ -38,21 +38,21 @@
        about 6x slower than the scroll). Purely decorative:
        aria-hidden + pointer-events: none; painted behind all
        content via z-index: -1 (see static/css/sky.css).
-       ================================================================ -->
+       ================================================================ #}
   <div class="sky-layer" aria-hidden="true">
     <div class="sky-veil"></div>
-    <!-- Node lattice: 64px square grid, 1px edges, glowing dots
-         at the intersections (see .sky-grid-* in sky.css). -->
+    {# Node lattice: 64px square grid, 1px edges, glowing dots
+         at the intersections (see .sky-grid-* in sky.css). #}
     <div class="sky-grid sky-grid-lines"></div>
     <div class="sky-grid sky-grid-nodes"></div>
     <div class="sky-stars sky-stars-a"></div>
     <div class="sky-stars sky-stars-b"></div>
     <div class="sky-stars sky-stars-c"></div>
-    <!-- Dense layers: double the star density in BOTH themes -->
+    {# Dense layers: double the star density in BOTH themes #}
     <div class="sky-stars sky-stars-dense-a"></div>
     <div class="sky-stars sky-stars-dense-b"></div>
     <div class="sky-stars sky-stars-dense-c"></div>
-    <!-- Extra layers: light theme only (4x total density there) -->
+    {# Extra layers: light theme only (4x total density there) #}
     <div class="sky-stars sky-stars-extra-y"></div>
     <div class="sky-stars sky-stars-extra-z"></div>
     <span class="sky-spark sky-spark-1"></span>
@@ -65,14 +65,14 @@
   </div>
 
   <header class="header">
-    <!-- Scroll progress: 8px gradient strip pinned to the very top
+    {# Scroll progress: 8px gradient strip pinned to the very top
          edge of the sticky header (var(--accent-grad) fill). The
-         scaleX factor is driven by initScrollProgress() in app.js. -->
+         scaleX factor is driven by initScrollProgress() in app.js. #}
     <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
     <div class="header-container">
       <a href="/?lang={{ lang }}" class="logo">
         <span class="logo-badge">
-          <!-- Kawaii Mini Ferris — smooth semi-anime logo -->
+          {# Kawaii Mini Ferris — smooth semi-anime logo #}
           <svg class="fg-svg" width="30" height="30" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ferris">
             <defs>
               <radialGradient id="fgLogoShell" cx="0.5" cy="0.32" r="0.95">
@@ -81,16 +81,16 @@
                 <stop offset="1" stop-color="#C33B00"/>
               </radialGradient>
             </defs>
-            <!-- raised pincer mitts (behind the shell) -->
+            {# raised pincer mitts (behind the shell) #}
             <g fill="#F74C00">
               <ellipse cx="18" cy="38" rx="11" ry="8" transform="rotate(-38 18 38)"/>
               <ellipse cx="22" cy="51" rx="11" ry="8" transform="rotate(-4 22 51)"/>
               <ellipse cx="82" cy="38" rx="11" ry="8" transform="rotate(38 82 38)"/>
               <ellipse cx="78" cy="51" rx="11" ry="8" transform="rotate(4 78 51)"/>
             </g>
-            <!-- dome shell -->
+            {# dome shell #}
             <path d="M22 66 C22 34 38 18 50 18 C62 18 78 34 78 66 C78 78 64 82 50 82 C36 82 22 78 22 66 Z" fill="url(#fgLogoShell)"/>
-            <!-- sheen -->
+            {# sheen #}
             <ellipse cx="41" cy="32" rx="12" ry="6" transform="rotate(-16 41 32)" fill="#FFFFFF" opacity="0.25"/>
             <!-- huge glossy eyes -->
             <circle cx="38" cy="56" r="10" fill="#3A2417"/>

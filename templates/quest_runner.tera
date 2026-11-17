@@ -9,7 +9,7 @@
 {% block content %}
 <div class="runner-container">
 
-  <!-- Breadcrumb Navigation -->
+  {# Breadcrumb Navigation #}
   <nav class="runner-breadcrumbs" aria-label="Breadcrumb">
     <a href="/adventures?lang={{ lang }}" class="crumb-link">{{ translation.games_badge }}</a>
     <span class="crumb-sep">/</span>
@@ -22,10 +22,10 @@
 
   <div class="runner-layout">
 
-    <!-- MAIN COLUMN: Briefing + Code Altar -->
+    {# MAIN COLUMN: Briefing + Code Altar #}
     <main class="runner-main">
 
-      <!-- Quest Briefing & Mascot -->
+      {# Quest Briefing & Mascot #}
       <section class="runner-briefing-card">
         <div class="briefing-header">
           <div class="briefing-meta">
@@ -39,11 +39,11 @@
           <p class="briefing-concept">{{ quest_concept }}</p>
         </div>
 
-        <!-- Mascot Companion Speech Bubble (Ferris guides every language) -->
+        {# Mascot Companion Speech Bubble (Ferris guides every language) #}
         <div class="runner-mascot-box">
           <div class="mascot-avatar">
-            <!-- Ferris Cozy — kawaii semi-anime mascot; a wrong rune swaps in
-                 the grumpy twin (partials/fg_grumpy.tera) via app.js. -->
+            {# Ferris Cozy — kawaii semi-anime mascot; a wrong rune swaps in
+                 the grumpy twin (partials/fg_grumpy.tera) via app.js. #}
             <svg id="runner-mascot-cozy" class="fg-svg" width="56" height="48" viewBox="0 0 200 170" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ferris">
               {% include "partials/fg_cozy.tera" %}
             </svg>
@@ -57,7 +57,7 @@
         </div>
       </section>
 
-      <!-- Runic Code Altar -->
+      {# Runic Code Altar #}
       <section class="runner-editor-card">
         <div class="editor-top-bar">
           <div class="editor-file-tab">
@@ -67,7 +67,7 @@
           <span class="editor-edition-tag">{{ game.edition }}</span>
         </div>
 
-        <!-- Code lines with strict formatting and slots -->
+        {# Code lines with strict formatting and slots #}
         <div class="code-container" id="runner-code-area">
           {% for line in render_lines %}
             <div class="code-line">
@@ -77,17 +77,17 @@
 
                 {% for piece in line.pieces %}
                   {% if piece.echo_slot > 0 %}
-                    <!-- Repeated slot marker: the single real input elsewhere
-                         on the page is mirrored here by app.js. -->
+                    {# Repeated slot marker: the single real input elsewhere
+                         on the page is mirrored here by app.js. #}
                     <span class="slot-echo" data-echo-slot="{{ piece.echo_slot }}">{% if is_completed %}{{ piece.answer_value }}{% endif %}</span>
                   {% elif piece.slot_number == 0 %}
                     <span class="code-text">{{ piece.text }}</span>
                   {% else %}
-                    <!-- Chromium/Blink breaks JetBrains Mono ligatures inside
+                    {# Chromium/Blink breaks JetBrains Mono ligatures inside
                          <input> and [contenteditable] (typing right of a
                          ligature visually eats its first glyph). So the real
                          <input> is invisible (value holder for JS) and a
-                         visible <output> mirror renders the ligatures. -->
+                         visible <output> mirror renders the ligatures. #}
                     <form class="slot-field" autocomplete="off">
                       <input
                         type="text"
@@ -119,7 +119,7 @@
           {% endfor %}
         </div>
 
-        <!-- Editor Bottom Actions Bar -->
+        {# Editor Bottom Actions Bar #}
         <div class="editor-actions-bar">
           <button type="button" class="btn-compile" id="btn-compile-quest">
             {{ translation.runner_btn_compile }}
@@ -139,7 +139,7 @@
           {% endif %}
         </div>
 
-        <!-- Feedback & Diagnostic Box -->
+        {# Feedback & Diagnostic Box #}
         <div
           class="runner-feedback-box {% if is_completed %}success{% endif %}"
           id="runner-feedback-box"
@@ -150,22 +150,22 @@
           {% endif %}
         </div>
 
-        <!-- Hidden quest id for AJAX verification -->
+        {# Hidden quest id for AJAX verification #}
         <input type="hidden" id="runner-quest-id" value="{{ quest.id }}">
       </section>
 
     </main>
 
-    <!-- SIDEBAR: Lore & Grimoire Hints -->
+    {# SIDEBAR: Lore & Grimoire Hints #}
     <aside class="runner-sidebar">
 
-      <!-- Wisdom & Lore Scroll -->
+      {# Wisdom & Lore Scroll #}
       <section class="sidebar-card lore-card">
         <h3 class="sidebar-card-title">📜 {{ translation.runner_theory_title }}</h3>
         <p class="sidebar-lore-text">{{ quest_lore }}</p>
       </section>
 
-      <!-- Ferris Grimoire Hint (Collapsible) -->
+      {# Ferris Grimoire Hint (Collapsible) #}
       <section class="sidebar-card hint-card">
         <details class="hint-details" {% if is_completed %}open{% endif %}>
           <summary class="hint-summary">
@@ -178,7 +178,7 @@
         </details>
       </section>
 
-      <!-- Navigation & Specs Box -->
+      {# Navigation & Specs Box #}
       <section class="sidebar-card specs-card">
         <div class="spec-row">
           <span class="spec-label">{{ translation.runner_reward_label }}</span>

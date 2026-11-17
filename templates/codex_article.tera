@@ -9,7 +9,7 @@
 {% block content %}
 <div class="codex-article-container">
 
-  <!-- Breadcrumb -->
+  {# Breadcrumb #}
   <nav class="section-breadcrumbs" aria-label="Breadcrumb">
     <a href="/codex?lang={{ lang }}" class="crumb-link">{{ translation.codex_hub_title }}</a>
     <span class="crumb-sep">/</span>
@@ -20,7 +20,7 @@
     <span class="crumb-current">{{ translation.article_page_badge }}</span>
   </nav>
 
-  <!-- Article header -->
+  {# Article header #}
   <header class="codex-article-header">
     <span class="article-badge">📜 {{ translation.article_page_badge }}</span>
     <h1 class="codex-article-title">{{ article_title }}</h1>
@@ -28,34 +28,34 @@
   </header>
 
   {% if has_article and article_lang != lang %}
-  <!-- The chapter has text, but not in the reader's language yet. Say so
-       instead of silently showing a foreign-language wall of text. -->
+  {# The chapter has text, but not in the reader's language yet. Say so
+       instead of silently showing a foreign-language wall of text. #}
   <p class="article-lang-note">🌐 {{ translation.article_lang_fallback }}</p>
   {% endif %}
 
   {% if has_article %}
-  <!-- Long-form article body; every paragraph is trusted server-side HTML -->
+  {# Long-form article body; every paragraph is trusted server-side HTML #}
   <article class="codex-article">
     {% for p in paragraphs %}
     {{ p | safe }}
     {% endfor %}
   </article>
   {% else %}
-  <!-- No article yet: graceful coming-soon placeholder -->
+  {# No article yet: graceful coming-soon placeholder #}
   <div class="codex-article-empty">
     <p>📜 {{ translation.article_coming_soon }}</p>
     <a href="/{{ game.slug }}/adventures/{{ chapter_id }}?lang={{ lang }}" class="quest-btn-link">🗂️ {{ translation.open_section }} &rarr;</a>
   </div>
   {% endif %}
 
-  <!-- Footer links -->
+  {# Footer links #}
   <footer class="codex-article-footer">
     <a href="/{{ game.slug }}/adventures/{{ chapter_id }}?lang={{ lang }}" class="quest-btn-link">🗂️ {{ chapter_title }}</a>
     <a href="/{{ game.slug }}/codex?lang={{ lang }}" class="quest-btn-link">📖 {{ codex_heading }}</a>
   </footer>
 
-  <!-- Chapter navigation: prev / all / next — the same control the chapter
-       page carries, so reading an article never dead-ends. -->
+  {# Chapter navigation: prev / all / next — the same control the chapter
+       page carries, so reading an article never dead-ends. #}
   <nav class="chapter-nav-row" aria-label="Chapters">
     {% if prev_chapter %}
       <a href="/{{ game.slug }}/adventures/{{ prev_chapter.id }}?lang={{ lang }}" class="chapter-nav-btn prev">

@@ -10,7 +10,7 @@
 {% block content %}
 <div class="adventures-container">
 
-  <!-- Hero: the game library -->
+  {# Hero: the game library #}
   <header class="adventures-hero">
     <div class="adventures-badge">🗺️ {{ translation.games_badge }}</div>
     <h1 class="adventures-title">{{ translation.games_title }}</h1>
@@ -48,7 +48,7 @@
     </div>
   </header>
 
-  <!-- One card per language world -->
+  {# One card per language world #}
   <section class="realm-section active-realm">
     <div class="games-grid">
       {% for g in games %}

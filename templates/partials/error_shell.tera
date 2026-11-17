@@ -24,7 +24,7 @@
 </head>
 <body class="error-body">
 
-  <!-- Round binary theme button: moon ⇄ sun, pure CSS+SVG animation -->
+  {# Round binary theme button: moon ⇄ sun, pure CSS+SVG animation #}
   <button type="button" class="theme-orb" id="theme-orb" aria-label="Toggle dark / light theme" title="Toggle theme">
     <svg class="orb-icon" viewBox="0 0 48 48" aria-hidden="true">
       <g class="orb-moon">
@@ -50,7 +50,7 @@
 
   <main class="error-scene">
     <section class="error-card">
-      <!-- Ferris is grumpy: the garden path ended here (shared partial) -->
+      {# Ferris is grumpy: the garden path ended here (shared partial) #}
       <div class="error-mascot" aria-hidden="true">
         <svg class="fg-svg" width="118" height="100" viewBox="0 0 200 170" fill="none" xmlns="http://www.w3.org/2000/svg">
           {% include "partials/fg_grumpy.tera" %}

@@ -1,8 +1,4 @@
-/* =============================================================
- * ACCOUNT CABINET (/account) & PASSWORD RECOVERY (/recovery)
- * Card-based forms sharing the base layout (layout.css provides
- * .input-field, .btn-auth-primary, .btn-full, mascot bubbles).
- * ============================================================= */
+
 
 .account-container {
   max-width: var(--container-max);
@@ -43,7 +39,7 @@
   margin: 0 auto;
 }
 
-/* --- Two-column responsive card grid --------------------------------- */
+
 .account-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -55,13 +51,13 @@
   }
 }
 
-/* Recovery: a single centered column (its three step-cards swap) */
+
 .recovery-grid {
   grid-template-columns: minmax(0, 34rem);
   justify-content: center;
 }
 
-/* --- Card ------------------------------------------------------------- */
+
 .account-card {
   position: relative;
   display: flex;
@@ -92,7 +88,7 @@
   color: var(--text-primary);
 }
 
-/* --- Forms ------------------------------------------------------------ */
+
 .account-form {
   display: flex;
   flex-direction: column;
@@ -108,7 +104,7 @@
   color: var(--text-secondary);
 }
 
-/* --- Inline status line (success / error) ------------------------------ */
+
 .account-status {
   padding: 0.55rem 0.8rem;
   border-radius: var(--radius-md);
@@ -135,7 +131,7 @@
   color: #f87171;
 }
 
-/* --- Footnotes & links ------------------------------------------------- */
+
 .account-note {
   font-size: 0.82rem;
   color: var(--text-muted);
@@ -168,7 +164,7 @@
   line-height: 1.6;
 }
 
-/* --- Recovery success --------------------------------------------------- */
+
 .recovery-success-text {
   font-size: 1.02rem;
   font-weight: 600;
@@ -184,7 +180,7 @@
   .account-card, .account-status { animation: none; }
 }
 
-/* --- Danger zone (irreversible operations) ---------------------------- */
+
 .account-card-danger {
   grid-column: 1 / -1;
   border-color: rgba(248, 113, 113, 0.45);
@@ -241,14 +237,13 @@
   transform: none;
 }
 
-/* --- Progress archive (export-only keepsake) -------------------------- */
+
 .account-card-export {
   grid-column: 1 / -1;
   border-color: var(--border-color);
 }
 
-/* The archive action is an <a download>, not a <button>: anchors do not
-   centre their label by default, so make it behave like the other CTAs. */
+
 .account-card-export a.btn-full {
   display: inline-flex;
   align-items: center;

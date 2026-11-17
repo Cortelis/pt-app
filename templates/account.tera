@@ -9,7 +9,7 @@
 {% block content %}
 <div class="account-container">
 
-  <!-- Hero Header -->
+  {# Hero Header #}
   <header class="account-hero">
     <div class="account-badge">{{ translation.account_badge }}</div>
     <h1 class="account-title">{{ translation.account_title }}</h1>
@@ -18,9 +18,9 @@
 
   <div class="account-grid">
 
-    <!-- ============================================================
+    {# ============================================================
          CARD 1 — Identity: nickname (always editable, not unique)
-         ============================================================ -->
+         ============================================================ #}
     <section class="account-card">
       <h2 class="account-card-title">🧑‍🌾 {{ translation.auth_nickname }}</h2>
 
@@ -39,14 +39,14 @@
       </p>
     </section>
 
-    <!-- ============================================================
+    {# ============================================================
          CARD 2 — Email change (unique; 2 steps with a code to the
          NEW address: request → confirm)
-         ============================================================ -->
+         ============================================================ #}
     <section class="account-card">
       <h2 class="account-card-title">📧 {{ translation.account_change_email }}</h2>
 
-      <!-- Step 1: request the code -->
+      {# Step 1: request the code #}
       <div class="account-step" id="email-step-1">
         <form class="account-form" id="form-email-1" novalidate>
           <label class="account-label">
@@ -62,7 +62,7 @@
         </form>
       </div>
 
-      <!-- Step 2: confirm the code -->
+      {# Step 2: confirm the code #}
       <div class="account-step" id="email-step-2" hidden>
         <p class="account-info-text">{{ translation.account_email_code_hint }}</p>
         <form class="account-form" id="form-email-2" novalidate>
@@ -79,10 +79,10 @@
       <p class="account-note">{{ translation.auth_email_sent_multi_hint }}</p>
     </section>
 
-    <!-- ============================================================
+    {# ============================================================
          CARD 3 — Password (only with the CURRENT one known;
          otherwise /recovery re-forges the key by email)
-         ============================================================ -->
+         ============================================================ #}
     <section class="account-card">
       <h2 class="account-card-title">🔑 {{ translation.account_change_password }}</h2>
 
@@ -105,10 +105,10 @@
       </p>
     </section>
 
-    <!-- ============================================================
+    {# ============================================================
          CARD 4 — Other devices: merge their progress into THIS
          session, then kick them out.
-         ============================================================ -->
+         ============================================================ #}
     <section class="account-card">
       <h2 class="account-card-title">📱 {{ translation.account_sessions_title }}</h2>
       <p class="account-info-text">{{ translation.account_sessions_desc }}</p>
@@ -119,9 +119,9 @@
       <div class="account-status" id="sessions-status" hidden></div>
     </section>
 
-    <!-- ============================================================
+    {# ============================================================
          CARD 5 — Archive: a JSON keepsake. Export only, no import.
-         ============================================================ -->
+         ============================================================ #}
     <section class="account-card account-card-export">
       <h2 class="account-card-title">📦 {{ translation.account_export_title }}</h2>
       <p class="account-info-text">{{ translation.account_export_desc }}</p>
@@ -130,10 +130,10 @@
       </a>
     </section>
 
-    <!-- ============================================================
+    {# ============================================================
          CARD 6 — Danger zone: irreversible operations. Reset keeps the
          account; delete frees the e-mail for a fresh signup.
-         ============================================================ -->
+         ============================================================ #}
     <section class="account-card account-card-danger">
       <h2 class="account-card-title">⚠️ {{ translation.account_danger_title }}</h2>
       <p class="account-note">{{ translation.account_danger_desc }}</p>

@@ -1,9 +1,4 @@
-/* =============================================================
- * v0.1.0: MULTI-GAME CATALOG
- * Shared by /adventures (game library) and /codex (codex library).
- * Reuses .adventures-container / .adventures-hero / .progress-track
- * from adventures.css and codex.css; only the cards are new.
- * ============================================================= */
+
 
 .games-grid {
   display: grid;

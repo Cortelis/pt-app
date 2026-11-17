@@ -10,7 +10,7 @@
 {% block content %}
 <div class="codex-container">
 
-  <!-- Hero: one compendium per language -->
+  {# Hero: one compendium per language #}
   <header class="codex-hero">
     <div class="codex-badge">📚 {{ translation.codex_hub_badge }}</div>
     <h1 class="codex-title">{{ translation.codex_hub_title }}</h1>
@@ -24,7 +24,7 @@
     <p class="chapter-mascot-speech">{{ translation.games_mascot }}</p>
   </div>
 
-  <!-- One card per codex -->
+  {# One card per codex #}
   <div class="games-grid">
     {% for g in games %}
     <article class="game-card {% if g.available %}live{% else %}planned{% endif %}">

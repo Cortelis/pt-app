@@ -1,7 +1,4 @@
-﻿/* Scroll progress bar: an 8px strip filled with the accent
-   gradient, pinned to the very top edge of the sticky header.
-   scaleX runs 0 → 1 with the page scroll (app.js), so the full
-   gradient is always visible across whatever width is filled. */
+﻿
 .scroll-progress {
   position: absolute;
   top: 0;
@@ -16,12 +13,7 @@
   /*box-shadow: 0 1px 12px rgba(148, 128, 255, 0.35);*/
 }
 
-/* ============================================================
-   Ferris mascots (templates/partials/fg_*.tera) — shared motion.
-   .fg-bob sways the whole figure; .fg-spark twinkles the 4-ray
-   sparkles around the "with glitter" variants. The wrapper <g>
-   keeps translate/scale, the inner path carries the animation.
-   ============================================================ */
+
 .fg-svg { display: block; }
 
 .fg-bob {
@@ -48,11 +40,7 @@
   .fg-bob, .fg-spark { animation: none; }
 }
 
-/* ============================================================
-   Ferris Grumpy (partials/fg_grumpy.tera) — wrong-answer mood.
-   The whole crab trembles with indignation, the 💢 anger vein
-   pulses, the brows twitch and the tears well up.
-   ============================================================ */
+
 .fg-grump {
   transform-box: fill-box;
   transform-origin: center;
@@ -100,7 +88,7 @@
   .fg-grump, .fg-grump-vein, .fg-grump-brows, .fg-grump-tear { animation: none; }
 }
 
-/* Native CSS Nesting for Header & Nav */
+
 .header {
   position: sticky;
   container-type: inline-size;
@@ -176,7 +164,7 @@
     }
   }
 
-  /* Page Navigation moved to the LEFT SIDEBAR (see sidebar section below) */
+
 
   .nav-actions {
     display: flex;
@@ -287,8 +275,8 @@
 }
 
 
-/* Fairy Cursor & Footer */
-/* Glowing Cursor Follower */
+
+
 .fairy-cursor {
   position: fixed;
   top: 0;
@@ -316,11 +304,11 @@
   50% { transform: scale(1.5); opacity: 1; }
 }
 
-/* Footer */
+
 .footer {
   border-top: 1px solid var(--border-color);
   background: var(--bg-surface);
-  /* extra bottom padding keeps the footer text clear of the fixed dock */
+
   padding: 2rem 1.25rem 7.5rem;
   margin-top: auto;
   text-align: center;
@@ -351,8 +339,8 @@
 
 
 
-/* XP Badge */
-/* Stage 2: Player Stats & XP Badge */
+
+
 .xp-badge {
   display: inline-flex;
   align-items: center;
@@ -407,13 +395,10 @@
 }
 
 
-/* Auth UI */
-/* =============================================================
- * STAGE 3: AUTH UI COMPONENTS
- * ============================================================= */
 
-/* Auth nav buttons moved to the LEFT SIDEBAR below.
-   btn-auth-primary is still used by modal submit buttons. */
+
+
+
 
 .btn-auth-primary {
   padding: 0.4rem 1rem;
@@ -438,11 +423,9 @@
   }
 }
 
-/* Header auth buttons moved to the LEFT SIDEBAR below (.sidebar-btn).
-   .btn-auth-secondary / .auth-user-pill have no remaining usages — removed.
-   .btn-auth-primary is still used by modal submit buttons. */
 
-/* --- Modal overlay --- */
+
+
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -455,7 +438,7 @@
   -webkit-backdrop-filter: blur(6px);
   padding: 1rem;
 
-  /* shown by removing [hidden]; we animate opacity */
+
   animation: modal-fade-in 0.2s ease;
 }
 
@@ -464,7 +447,7 @@
   to   { opacity: 1; }
 }
 
-/* --- Modal card --- */
+
 .modal-card {
   position: relative;
   background: var(--bg-secondary);
@@ -511,7 +494,7 @@
   margin: 0;
 }
 
-/* --- Auth form --- */
+
 .auth-form {
   display: flex;
   flex-direction: column;
@@ -548,7 +531,7 @@
     box-shadow: 0 0 0 3px rgba(244, 114, 182, 0.15);
   }
 
-  /* Verification code — big centered digits */
+
   &.input-code {
     font-family: var(--font-mono);
     font-size: 1.5rem;
@@ -572,7 +555,7 @@
   line-height: 1.5;
 }
 
-/* --- Divider --- */
+
 .auth-divider {
   display: flex;
   align-items: center;
@@ -589,7 +572,7 @@
   }
 }
 
-/* --- Google button --- */
+
 .btn-google {
   display: flex;
   align-items: center;
@@ -612,7 +595,7 @@
   }
 }
 
-/* --- Switch link at bottom --- */
+
 .auth-switch {
   font-size: 0.82rem;
   color: var(--text-muted);
@@ -630,12 +613,12 @@
   }
 }
 
-/* --- Auth step visibility --- */
+
 .auth-step[hidden] {
   display: none;
 }
 
-/* --- "Keep progress" checkbox + ⓘ tooltip (login / register / logout) --- */
+
 .auth-keep-progress {
   position: relative;
   display: flex;
@@ -662,7 +645,7 @@
   flex-shrink: 0;
 }
 
-/* Clickable round ⓘ hint */
+
 .keep-help {
   width: 1.15rem;
   height: 1.15rem;
@@ -691,7 +674,7 @@
   box-shadow: 0 0 8px rgba(244, 114, 182, 0.35);
 }
 
-/* Absolute popover shown on hover, focus-within, or click (tip-open) */
+
 .keep-tip {
   display: none;
   position: absolute;
@@ -719,13 +702,7 @@
   display: block;
 }
 
-/* =============================================================
- * BOTTOM NAVIGATION DOCK (base for all pages)
- * Floating pill fixed to the bottom-center of the viewport:
- * round icon-above-label buttons in a row; a thin separator
- * (~75% of the dock height) divides the page nav from the auth
- * buttons (Sign in / Sign up for guests, Sign out when logged in).
- * ============================================================= */
+
 .dock-nav {
   position: fixed;
   left: 50%;
@@ -777,8 +754,7 @@
     transition: color var(--transition-normal), filter var(--transition-normal);
   }
 
-  /* Inline vector icons: stroke = currentColor, hue themed per icon below
-     (vivid candy colors in dark, soft grey in light). */
+
   .dock-icon svg {
     width: 100%;
     height: 100%;
@@ -816,7 +792,7 @@
   }
 }
 
-/* Per-icon theming for the vector dock icons. */
+
 [data-theme="dark"] .dock-home    .dock-icon { color: #ffb1e5; }
 [data-theme="dark"] .dock-map     .dock-icon { color: #8ad7ff; }
 [data-theme="dark"] .dock-codex   .dock-icon { color: #c3a6ff; }
@@ -829,8 +805,7 @@
 [data-theme="light"] .dock-btn .dock-icon { color: #9aa6bd; }
 [data-theme="light"] .dock-btn.active .dock-icon { color: var(--accent-primary); }
 
-/* Thin vertical rule between page nav and auth buttons: ~75% of the
-   dock height (4.6rem), centered vertically. */
+
 .dock-sep {
   align-self: center;
   flex-shrink: 0;
@@ -864,14 +839,14 @@
 /*    height: 3rem;*/
 /*  }*/
 
-/*  !* The dock owns the bottom strip on phones — lift the toast above it. *!*/
+
 /*  .achievement-toast {*/
 /*    bottom: 6.5rem;*/
 /*  }*/
 /*}*/
 
 
-/* Floating Achievement Toast — GLOBAL (used on every page, not just leaderboard) */
+
 .achievement-toast {
   position: fixed;
   bottom: 2rem;
@@ -884,7 +859,7 @@
   display: flex;
   align-items: center;
   gap: 0.85rem;
-  /* layered glow: amber halo + fairy-pink outer aura */
+
   box-shadow:
     var(--shadow-lg),
     0 0 18px rgba(251, 191, 36, 0.45),
@@ -940,11 +915,7 @@
 
 
 
-/* ============================================================
-   Prev / all / next chapter navigation
-   Shared by the chapter page and the codex article page, so it
-   lives in the global stylesheet instead of adventures.css.
-   ============================================================ */
+
 .chapter-nav-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -971,8 +942,7 @@
   transform: translateY(-2px);
 }
 
-/* Phones: three pills side by side squeeze the labels into three lines, so
-   they become a readable stack. Empty placeholders must not leave holes. */
+
 @media (max-width: 560px) {
   .chapter-nav-row {
     grid-template-columns: 1fr;
@@ -987,11 +957,7 @@
   }
 }
 
-/* ============================================================
-   Password visibility toggle (JS-injected, see initPasswordToggles)
-   The wrapper keeps the eye pinned to the right edge of the field
-   while the input keeps its own width.
-   ============================================================ */
+
 .pw-field {
   position: relative;
   display: block;
@@ -999,7 +965,7 @@
 
 .pw-field > .input-field {
   width: 100%;
-  /* Room for the eye so long passwords never slide under it. */
+
   padding-right: 2.75rem;
 }
 
@@ -1055,8 +1021,7 @@
   transform-origin: center;
 }
 
-/* Sparkle in the pupil: always white, so it reads as a highlight on both
-   themes (the pupil itself follows currentColor). */
+
 .pw-eye-glint {
   fill: #ffffff;
   opacity: 0.85;
@@ -1069,7 +1034,7 @@
   stroke-linecap: round;
 }
 
-/* Shown only while the password is visible: "click to hide". */
+
 .pw-eye-slash {
   stroke: currentColor;
   stroke-width: 1.7;
@@ -1089,7 +1054,7 @@
   opacity: 0;
 }
 
-/* A quick, cute blink on every press. */
+
 .pw-eye.pw-blink .pw-eye-lid {
   animation: pw-lid-blink 0.34s cubic-bezier(0.3, 0.8, 0.4, 1);
 }

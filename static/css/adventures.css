@@ -1,6 +1,4 @@
-﻿/* =============================================================
- * STAGE 4: ADVENTURE MAP (MPA /adventures)
- * ============================================================= */
+﻿
 
 .adventures-container {
   display: flex;
@@ -10,7 +8,7 @@
   margin: 0 auto;
 }
 
-/* --- Hero & Stats Banner --- */
+
 .adventures-hero {
   text-align: center;
   display: flex;
@@ -111,7 +109,7 @@
   }
 }
 
-/* --- Realm Section (Active: Rust Sanctuary) --- */
+
 .realm-section {
   background: var(--bg-secondary);
   border: 1.5px solid var(--border-color);
@@ -194,7 +192,7 @@
   }
 }
 
-/* --- Chapter Block --- */
+
 .chapter-block {
   display: flex;
   flex-direction: column;
@@ -226,7 +224,7 @@
   }
 }
 
-/* --- Quest Cards Grid --- */
+
 .quest-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
@@ -337,7 +335,7 @@
     }
   }
 
-  /* Status variants */
+
   &.completed {
     border-color: rgba(74, 222, 128, 0.4);
 
@@ -368,7 +366,7 @@
   }
 }
 
-/* --- Quest Action Buttons --- */
+
 .btn-quest-action {
   text-decoration: none;
   font-size: 0.82rem;
@@ -411,7 +409,7 @@
   }
 }
 
-/* --- Future Realms Section --- */
+
 .future-realms-section {
   display: flex;
   margin: 1rem;
@@ -501,11 +499,9 @@
   }
 }
 
-/* =============================================================
- * CHAPTER-SPLIT PAGES (/adventures/{chapter})
- * ============================================================= */
 
-/* --- Chapters grid on the adventures map --- */
+
+
 .chapters-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -617,7 +613,7 @@
   }
 }
 
-/* --- Breadcrumbs on the chapter page --- */
+
 .chapter-breadcrumbs {
   display: flex;
   align-items: center;
@@ -647,7 +643,7 @@
   }
 }
 
-/* --- Chapter hero progress + mascot --- */
+
 .chapter-progress-bar-wrap {
   width: 100%;
   max-width: 560px;
@@ -720,10 +716,9 @@
   }
 }
 
-/* Prev / all / next chapter navigation now lives in layout.css — it is
-   shared by the chapter page and the codex article page. */
 
-/* --- Deep-dive codex article teaser on the chapter page --- */
+
+
 .chapter-article-teaser {
   background: var(--bg-surface);
   border: 1px dashed var(--border-color);
@@ -763,7 +758,7 @@
 
 
 
-/* Locked-quest bounce notice (quest runner → ?locked=1). */
+
 .adventure-locked-notice {
   max-width: 860px;
   margin: 0 auto 1.25rem;

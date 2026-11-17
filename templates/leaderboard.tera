@@ -9,13 +9,13 @@
 {% block content %}
 <div class="leaderboard-container">
 
-  <!-- Hero Header -->
+  {# Hero Header #}
   <header class="leaderboard-hero">
     <div class="leaderboard-badge">🏆 {{ translation.leaderboard_badge }}</div>
     <h1 class="leaderboard-title">{{ translation.leaderboard_title }}</h1>
     <p class="leaderboard-subtitle">{{ translation.leaderboard_subtitle }}</p>
 
-    <!-- Ferris Companion Dialogue -->
+    {# Ferris Companion Dialogue #}
     <div class="mascot-speech-bubble">
       <div class="mascot-mini-avatar">
         <svg class="fg-svg" width="36" height="28" viewBox="0 0 18 14" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pixel Ferris">{% include "partials/fg_pixel.tera" %}</svg>
@@ -23,7 +23,7 @@
       <p class="mascot-text">{{ translation.leaderboard_mascot_speech }}</p>
     </div>
 
-    <!-- Personal Sanctuary Standing Summary Bar -->
+    {# Personal Sanctuary Standing Summary Bar #}
     <div class="player-summary-strip">
       <div class="strip-item">
         <span class="strip-label">{{ translation.adventures_stat_xp }}</span>
@@ -42,7 +42,7 @@
     </div>
   </header>
 
-  <!-- Navigation Tabs (Podium vs Achievements) -->
+  {# Navigation Tabs (Podium vs Achievements) #}
   <div class="board-tabs-bar">
     <button class="board-tab-btn active" id="tab-btn-podium" onclick="switchBoardTab('podium')">
       {{ translation.leaderboard_tab_podium }}
@@ -53,17 +53,17 @@
     </button>
   </div>
 
-  <!-- TAB 1: PODIUM & LEADERBOARD TABLE -->
+  {# TAB 1: PODIUM & LEADERBOARD TABLE #}
   <div class="tab-pane active" id="pane-podium">
 
-    <!-- Top 3 Podium (Pedestal Display) -->
+    {# Top 3 Podium (Pedestal Display) #}
     {% if leaderboard_entries | length >= 3 %}
       {% set p1 = leaderboard_entries[0] %}
       {% set p2 = leaderboard_entries[1] %}
       {% set p3 = leaderboard_entries[2] %}
 
       <section class="podium-section">
-        <!-- 2nd Place (Silver) -->
+        {# 2nd Place (Silver) #}
         <div class="podium-slot silver {% if p2.is_current_user %}is-you{% endif %}">
           <div class="podium-avatar-wrap">
             <span class="crown-icon">🥈</span>
@@ -80,7 +80,7 @@
           </div>
         </div>
 
-        <!-- 1st Place (Gold - Elevated) -->
+        {# 1st Place (Gold - Elevated) #}
         <div class="podium-slot gold {% if p1.is_current_user %}is-you{% endif %}">
           <div class="podium-avatar-wrap">
             <span class="crown-icon">👑</span>
@@ -97,7 +97,7 @@
           </div>
         </div>
 
-        <!-- 3rd Place (Bronze) -->
+        {# 3rd Place (Bronze) #}
         <div class="podium-slot bronze {% if p3.is_current_user %}is-you{% endif %}">
           <div class="podium-avatar-wrap">
             <span class="crown-icon">🥉</span>
@@ -116,7 +116,7 @@
       </section>
     {% endif %}
 
-    <!-- Full Ranking Table -->
+    {# Full Ranking Table #}
     <div class="table-responsive-card">
       <table class="leaderboard-table">
         <thead>
@@ -174,10 +174,10 @@
 
   </div>
 
-  <!-- TAB 2: ACHIEVEMENTS SHOWCASE -->
+  {# TAB 2: ACHIEVEMENTS SHOWCASE #}
   <div class="tab-pane" id="pane-achievements" hidden>
 
-    <!-- Progress Overview Bar -->
+    {# Progress Overview Bar #}
     <div class="ach-overview-card">
       <div class="ach-stats-top">
         <div class="ach-title-group">
@@ -193,7 +193,7 @@
       </div>
     </div>
 
-    <!-- Achievements Grid -->
+    {# Achievements Grid #}
     <div class="achievements-grid">
       {% for ach in achievements %}
         <article class="ach-card {% if ach.is_unlocked %}unlocked{% else %}locked{% endif %}">
@@ -225,7 +225,7 @@
 
 </div>
 
-<!-- Client script for tab toggling -->
+{# Client script for tab toggling #}
 <script>
   function switchBoardTab(tabKey) {
     const panePodium = document.getElementById('pane-podium');

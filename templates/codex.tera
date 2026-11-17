@@ -9,21 +9,21 @@
 {% block content %}
 <div class="codex-container">
 
-  <!-- Breadcrumb -->
+  {# Breadcrumb #}
   <nav class="section-breadcrumbs" aria-label="Breadcrumb">
     <a href="/codex?lang={{ lang }}" class="crumb-link">{{ translation.codex_hub_title }}</a>
     <span class="crumb-sep">/</span>
     <span class="crumb-current">{{ game.icon }} {{ game.name }}</span>
   </nav>
 
-  <!-- Hero Section -->
+  {# Hero Section #}
   <header class="codex-hero">
     <div class="codex-badge">📖 {{ game.icon }} {{ game.name }} &bull; {{ translation.codex_badge }}</div>
     <h1 class="codex-title">{{ codex_heading }}</h1>
     <p class="codex-subtitle">{{ codex_sub }}</p>
   </header>
 
-  <!-- Player Mastery Progress (this game only) -->
+  {# Player Mastery Progress (this game only) #}
   <div class="codex-progress-bar-wrap">
     <div class="progress-info">
       <span class="progress-label">{{ translation.codex_entries_count }}</span>
@@ -34,7 +34,7 @@
     </div>
   </div>
 
-  <!-- Sections grid: every chapter of this world -->
+  {# Sections grid: every chapter of this world #}
   <div class="codex-sections-grid">
     {% for ch in chapters %}
     <article class="codex-section-card {% if ch.completed_all %}mastered{% endif %}">

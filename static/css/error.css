@@ -1,11 +1,4 @@
-/* =============================================================
- * ERROR SCENES — /404, /503, /500 (standalone pages, English only)
- * Shared look inspired by the reference 404: a soft pastel card,
- * a huge serif code with a gradient, a "lost" mood, an address chip
- * and a pill "back home" button. On top of it: a round binary theme
- * button (moon ⇄ sun, CSS+SVG animated). Default theme: dark.
- * All colors come from tokens.css ([data-theme=dark] / [data-theme=light]).
- * ============================================================= */
+
 
 .error-body {
   min-height: 100vh;
@@ -20,7 +13,7 @@
   transition: background var(--transition-normal), color var(--transition-normal);
 }
 
-/* --- The round binary theme orb (moon ⇄ sun) ------------------------------ */
+
 .theme-orb {
   position: fixed;
   top: max(1.1rem, env(safe-area-inset-top, 0.6rem));
@@ -65,7 +58,7 @@
   overflow: visible;
 }
 
-/* Sun rays spin lazily, forever — the sun is alive. */
+
 .orb-sun > g {
   transform-box: fill-box;
   transform-origin: center;
@@ -77,9 +70,7 @@
   to { transform: rotate(360deg); }
 }
 
-/* Moon ⇄ sun crossfade with a springy rotate-scale swap.
-   html[data-theme] is set by the inline script (dark by default,
-   otherwise the saved value from localStorage['fairy_theme']). */
+
 .orb-moon, .orb-sun {
   transform-box: fill-box;
   transform-origin: center;
@@ -114,7 +105,7 @@ html[data-theme="light"] .orb-moon {
   .orb-sun > g, .theme-orb { animation: none; transition: none; }
 }
 
-/* --- The scene & card ------------------------------------------------------ */
+
 .error-scene {
   width: min(34rem, 100%);
 }
@@ -144,7 +135,7 @@ html[data-theme="light"] .orb-moon {
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* Pastel haze behind the card, like the reference's pink aura */
+
 .error-card::before {
   content: "";
   position: absolute;
@@ -167,7 +158,7 @@ html[data-theme="light"] .orb-moon {
   to   { transform: translateY(-5px) rotate(1.5deg); }
 }
 
-/* The huge serif code with a soft gradient, like the reference 404 */
+
 .error-code {
   position: relative;
   z-index: 1;
@@ -217,7 +208,7 @@ html[data-theme="light"] .error-code {
   overflow-wrap: anywhere;
 }
 
-/* The "Address /some/path" chip */
+
 .error-chip {
   position: relative;
   z-index: 1;
@@ -243,7 +234,7 @@ html[data-theme="light"] .error-code {
   white-space: nowrap;
 }
 
-/* The pink pill button home */
+
 .error-home-btn {
   position: relative;
   z-index: 1;

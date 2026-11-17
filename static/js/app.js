@@ -1,5 +1,5 @@
-// @context {HTML} ../../templates/base.tera
-// Fairy Ferris - Interactive Companion & App Logic (Vanilla JS)
+
+
 
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();
@@ -18,12 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
   showPendingSignInNotice();
 });
 
-/* -------------------------------------------------------------
- * Password visibility toggles
- * Every password field gets a small eye on its right edge. The eye is
- * injected here instead of living in the templates, so a browser with JS
- * disabled shows a plain field rather than a dead button.
- * ------------------------------------------------------------- */
+
 
 let EYE_BTNS = [];
 const PW_EYE_SVG = `
@@ -54,8 +49,8 @@ function initPasswordToggles() {
     field.appendChild(eye);
 
     eye.addEventListener('click', (event) => {
-      // The field sits inside a <label>: without this the label would also
-      // re-activate the input and steal the interaction.
+      
+      
       event.preventDefault();
       event.stopPropagation();
 
@@ -65,8 +60,8 @@ function initPasswordToggles() {
       eye.setAttribute('aria-pressed', reveal ? 'true' : 'false');
       eye.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
 
-      // Re-add the class so rapid clicks restart the blink instead of
-      // being swallowed by an animation that is already running.
+      
+      
       eye.classList.remove('pw-blink');
       void eye.offsetWidth;
       eye.classList.add('pw-blink');
@@ -78,11 +73,7 @@ function initPasswordToggles() {
   });
 }
 
-/**
- * The register form doubles as a sign-in form: if the email already belongs to
- * an account and the password matched it, the server signs the player in and
- * the page reloads. The nickname they typed was ignored, so say so once.
- */
+
 function showPendingSignInNotice() {
   let pending = '';
   try { pending = sessionStorage.getItem('fg_signed_in_notice') || ''; } catch { /* storage disabled */ }
@@ -91,10 +82,7 @@ function showPendingSignInNotice() {
   showNoticeToast('🌱', document.body.dataset.tSignedIn || 'Signed in to your existing account.');
 }
 
-/**
- * Small informational toast — same look as achievement toasts, no trophy
- * headline, no XP line. Text is a plain string (never HTML).
- */
+
 function showNoticeToast(icon, text) {
   const toast = document.createElement('div');
   toast.className = 'achievement-toast';
@@ -125,9 +113,7 @@ function showNoticeToast(icon, text) {
   }, 6000);
 }
 
-/* -------------------------------------------------------------
- * 1. THEME MANAGEMENT (Dark by default, Light, System)
- * ------------------------------------------------------------- */
+
 function initTheme() {
   const themePicker = document.getElementById('theme-picker');
   const _ = document.getElementsByClassName('theme-picker');
@@ -144,7 +130,7 @@ function initTheme() {
     });
   }
 
-  // Listen to OS theme changes if 'system' is selected
+  
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     const current = localStorage.getItem('fairy_theme') || 'dark';
     if (current === 'system') {
@@ -163,9 +149,7 @@ function applyTheme(theme) {
   }
 }
 
-/* -------------------------------------------------------------
- * 2. MULTILINGUAL PICKER (EN, RU, KO, ZH, VI)
- * ------------------------------------------------------------- */
+
 function initLanguagePicker() {
   const langPicker = document.getElementById('lang-picker');
   if (!langPicker) return;
@@ -178,11 +162,9 @@ function initLanguagePicker() {
   });
 }
 
-/* -------------------------------------------------------------
- * 3. GLOWING FAIRY CURSOR COMPANION
- * ------------------------------------------------------------- */
+
 function initFairyCursor() {
-  // Only enable on pointer-fine devices (desktop mouse)
+  
   if (window.matchMedia('(pointer: coarse)').matches) return;
 
   let target;
@@ -204,7 +186,7 @@ function initFairyCursor() {
     console.debug(EYE_BTNS.some((e) => e.contains(target)));
   });
 
-  // Smooth lerp trailing loop
+  
   function renderCursor() {
     cursorX += Math.trunc((mouseX - cursorX)) * .375;
     cursorY += Math.trunc((mouseY - cursorY)) * .375;
@@ -220,7 +202,7 @@ function initFairyCursor() {
   }
   renderCursor();
 
-  // Interactive hover reaction
+  
   const interactives = 'a, button, input, select, .hero-mascot-card, .spell-card';
   document.addEventListener('mouseover', (e) => {
     if (e.target.closest(interactives)) {
@@ -234,13 +216,11 @@ function initFairyCursor() {
   });
 }
 
-/* -------------------------------------------------------------
- * 4. INTERACTIVE FIRST SPELL PLAYGROUND (RUST PUZZLE)
- * ------------------------------------------------------------- */
+
 function initSpellPlayground() {
   const slotInput = document.getElementById('slot-token');
-  // Visible mirror of the hidden demo input (Chromium/Blink breaks JetBrains
-  // Mono ligatures inside <input>, the <output> renders them correctly).
+  
+  
   const slotMirror = document.querySelector('output.slot-mirror');
   const castBtn = document.getElementById('btn-cast-spell');
   const resultBox = document.getElementById('spell-result');
@@ -248,13 +228,13 @@ function initSpellPlayground() {
 
   if (!castBtn || !slotInput || !resultBox) return;
 
-  // Paint both layers of the demo slot.
+  
   const markDemo = (cls) => {
     slotInput.className = `slot-real ${cls}`;
     if (slotMirror) slotMirror.className = `slot-input slot-mirror ${cls}`;
   };
 
-  // Keep the mirror in sync while the visitor types.
+  
   if (slotMirror) {
     const syncMirror = () => { slotMirror.value = slotInput.value; };
     slotInput.addEventListener('input', syncMirror);
@@ -266,7 +246,7 @@ function initSpellPlayground() {
     const token = slotInput.value.trim();
     const lang = document.body.dataset.lang || 'en';
 
-    // Call the Axum backend AJAX endpoint
+    
     try {
       const resp = await fetch(`/api/quest/quick-check?lang=${encodeURIComponent(lang)}`, {
         method: 'POST',
@@ -283,9 +263,9 @@ function initSpellPlayground() {
         if (speechBubble) {
           speechBubble.textContent = data.mascot_response || "🦀: Hooray! The compiler is happy — the mut rune brought the code to life!";
         }
-        // Success ⇒ welcome the cozy Ferris back.
+        
         setMascotMood('cozy', 'mascot-cozy', 'mascot-grump');
-        // Update header XP counter in real-time from SQLite response
+        
         const xpCounter = document.getElementById('player-xp-counter');
         if (xpCounter && typeof data.total_xp === 'number') {
           xpCounter.textContent = data.total_xp;
@@ -294,14 +274,14 @@ function initSpellPlayground() {
             if (xpCounter.parentElement) xpCounter.parentElement.style.transform = '';
           }, 350);
         }
-        // The success may have unlocked achievements — drain the global
-        // toast pipeline a moment later so the popup is not jarring.
+        
+        
         setTimeout(() => { drainAchievements(); }, 1200);
 
-        // THE GREEN CTA: the hero button stops being "try the puzzle" and
-        // becomes the green "continue the adventure" link to /adventures.
-        // No full reload is needed — this mirrors what SSR renders on the
-        // next any-page load, so both paths agree within the session.
+        
+        
+        
+        
         const cta = document.getElementById('intro-cta-btn');
         const cast = document.getElementById("btn-cast-spell");
         if (cta && cast) {
@@ -325,11 +305,11 @@ function initSpellPlayground() {
         if (speechBubble) {
           speechBubble.textContent = data.mascot_response || "🦀: Oops! Rust protects memory — which keyword makes a variable mutable?";
         }
-        // Wrong answer ⇒ the kawaii grumpy Ferris takes over the hero card.
+        
         setMascotMood('grumpy', 'mascot-cozy', 'mascot-grump');
       }
     } catch (err) {
-      // Fallback local check if offline
+      
       if (token === 'mut') {
         markDemo('correct');
         resultBox.className = 'spell-result-box success';
@@ -346,40 +326,33 @@ function initSpellPlayground() {
   castBtn.addEventListener('click', checkAnswer);
   slotInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
-      e.preventDefault(); // no implicit form submission on Enter
+      e.preventDefault(); 
       checkAnswer();
     }
   });
 }
 
 
-/* -------------------------------------------------------------
- * 5. AUTH MODALS & FORMS (Stage 3)
- *    NOTE: initAuthUI() is called ONCE from the single DOMContentLoaded
- *    listener above. A previous duplicate DOMContentLoaded block ran this
- *    function a second time, attaching every submit handler TWICE — so
- *    clicking "Send code" fired TWO POST /api/auth/register requests and
- *    the user received two confirmation emails. One listener only!
- * ------------------------------------------------------------- */
+
 
 function initAuthUI() {
-  // --- Element references ---
+  
   const modalLogin    = document.getElementById('modal-login');
   const modalRegister = document.getElementById('modal-register');
   const modalLogout   = document.getElementById('modal-logout-confirm');
 
-  // NOTE: on successful auth ops the page does a FULL RELOAD instead of a
-  // JS UI swap — the server renders the session state (XP counter, auth nav).
+  
+  
   const allModals = [modalLogin, modalRegister, modalLogout].filter(Boolean);
 
   if (!modalLogin || !modalRegister) return;
 
-  // ---- Modal open/close helpers ----
+  
 
   function openModal(modal) {
     modal.hidden = false;
     modal.style.display = '';
-    // Trap focus: focus first input
+    
     const first = modal.querySelector('input, button');
     if (first) setTimeout(() => first.focus(), 50);
   }
@@ -394,14 +367,14 @@ function initAuthUI() {
     allModals.forEach(m => closeModal(m));
   }
 
-  // Close on overlay click (but not card click)
+  
   allModals.forEach(m => {
     m.addEventListener('click', (e) => {
       if (e.target === m) closeAll();
     });
   });
 
-  // Close buttons inside modals
+  
   document.querySelectorAll('[data-modal-close]').forEach(btn => {
     btn.addEventListener('click', () => {
       const id = btn.dataset.modalClose;
@@ -410,12 +383,12 @@ function initAuthUI() {
     });
   });
 
-  // ESC closes active modal
+  
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeAll();
   });
 
-  // Switch-to links (e.g. "Already have account? Log in")
+  
   document.querySelectorAll('[data-switch-to]').forEach(btn => {
     btn.addEventListener('click', () => {
       closeAll();
@@ -424,7 +397,7 @@ function initAuthUI() {
     });
   });
 
-  // Header nav buttons
+  
   document.getElementById('btn-open-login')?.addEventListener('click', () => {
     closeAll();
     openModal(modalLogin);
@@ -434,7 +407,7 @@ function initAuthUI() {
     openModal(modalRegister);
   });
 
-  // ---- Error display helpers ----
+  
 
   function showError(el, msg) {
     if (!el) return;
@@ -449,7 +422,7 @@ function initAuthUI() {
     });
   }
 
-  // ---- REGISTER FLOW ----
+  
 
   const formRegister = document.getElementById('form-register');
   const registerStep1 = document.getElementById('register-step-1');
@@ -458,9 +431,9 @@ function initAuthUI() {
   let pendingRegisterEmail = '';
   try { pendingRegisterEmail = sessionStorage.getItem('fg_pending_email') || ''; } catch { /* storage disabled */ }
 
-  // A reload between "send code" and "verify" used to lose the pending
-  // address (it lived only in a JS variable). Restore it from sessionStorage
-  // so the code can still be verified after a refresh.
+  
+  
+  
   if (pendingRegisterEmail) {
     const emailInput = document.getElementById('register-email');
     if (emailInput && !emailInput.value) emailInput.value = pendingRegisterEmail;
@@ -493,9 +466,9 @@ function initAuthUI() {
 
       if (data.ok) {
         if (data.signed_in) {
-          // The email already belonged to an account and the password matched
-          // it, so the server issued an account session instead of a code.
-          // Nothing to verify — just reload into the signed-in page.
+          
+          
+          
           try {
             sessionStorage.removeItem('fg_pending_email');
             sessionStorage.setItem('fg_signed_in_notice', '1');
@@ -506,7 +479,7 @@ function initAuthUI() {
         }
         pendingRegisterEmail = email;
         try { sessionStorage.setItem('fg_pending_email', email); } catch { /* storage disabled */ }
-        // Advance to step 2 (enter code)
+        
         registerStep1.hidden = true;
         registerStep2.hidden = false;
         const codeInput = document.getElementById('verify-code');
@@ -521,7 +494,7 @@ function initAuthUI() {
     }
   });
 
-  // ---- VERIFY EMAIL (step 2) ----
+  
 
   const formVerify = document.getElementById('form-verify');
   const verifyErrorEl = document.getElementById('verify-error');
@@ -556,7 +529,7 @@ function initAuthUI() {
       const data = await resp.json();
 
       if (data.ok) {
-        // Defer to the SSR page: cookie now belongs to the account session.
+        
         try { sessionStorage.removeItem('fg_pending_email'); } catch { /* storage disabled */ }
         closeModal(modalRegister);
         window.location.reload();
@@ -570,7 +543,7 @@ function initAuthUI() {
     }
   });
 
-  // ---- LOGIN FLOW ----
+  
 
   const formLogin = document.getElementById('form-login');
   const loginErrorEl = document.getElementById('login-error');
@@ -596,7 +569,7 @@ function initAuthUI() {
       const data = await resp.json();
 
       if (data.ok) {
-        // Defer to the SSR page: cookie now belongs to the account session.
+        
         closeModal(modalLogin);
         window.location.reload();
       } else {
@@ -609,7 +582,7 @@ function initAuthUI() {
     }
   });
 
-  // ---- LOGOUT (with confirmation dialog) ----
+  
 
   document.getElementById('btn-logout')?.addEventListener('click', () => {
     closeAll();
@@ -630,31 +603,23 @@ function initAuthUI() {
       });
     } catch { /* ignore network hiccups — reload anyway */ }
 
-    // Defer to the SSR page: the server swapped the cookie for a fresh
-    // guest session and left the account session intact in the DB.
+    
+    
     window.location.reload();
   });
 
-  // ---- Handle stale ?auth_error=... params ----
+  
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.get('auth_error')) {
-    // Could show a toast; for now log it
+    
     console.warn('Auth error:', urlParams.get('auth_error'));
   }
 }
 
 
-/* -------------------------------------------------------------
- * 6. QUEST RUNNER ENGINE (Stage 5)
- * ------------------------------------------------------------- */
 
-/**
- * Escapes text before it is placed into `innerHTML`.
- *
- * Server messages echo the token the player typed (see the wrong-answer
- * replies), so a slot value like `<img src=x onerror=…>` would otherwise be
- * injected as markup. Everything we render from the API is plain text.
- */
+
+
 function escapeHtml(value) {
   return String(value == null ? '' : value)
     .replace(/&/g, '&amp;')
@@ -664,25 +629,13 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-/**
- * Game subtree of the CURRENT page: "/python" on /python/quests/…, "/rust"
- * on /rust/…, "" when the page is not inside a game subtree.
- */
+
 function currentGameBase() {
   const m = window.location.pathname.match(/^\/(rust|python|node|golang)\//);
   return m ? `/${m[1]}` : '';
 }
 
-/**
- * Fallback URL builder for the "Next quest" button.
- *
- * The game subtree is taken from the CURRENT path, so the link can never
- * jump into another game. Only when the page is not inside a game subtree
- * do we fall back to the quest-id prefix.
- *
- * In practice this is a safety net: the API returns `next_quest_url`
- * already assembled on the server, and that value always wins.
- */
+
 function questUrlFor(questId, lang) {
   const id = String(questId);
   const base = currentGameBase()
@@ -703,20 +656,20 @@ function initQuestRunner() {
   const sidebarStatus = document.getElementById('sidebar-quest-status');
   const xpCounter = document.getElementById('player-xp-counter');
 
-  // Slots are hidden real <input>s (`.slot-real`, value holders), each paired
-  // with a visible <output> mirror (`.slot-mirror`): Chromium/Blink breaks
-  // JetBrains Mono ligatures inside <input>, so the mirror renders the typed
-  // runes. Slot 1 additionally carries the `quest-token-input` id.
+  
+  
+  
+  
   const slotInputs = Array.from(document.querySelectorAll('input.slot-real'))
     .sort((a, b) => Number(a.dataset.slotIndex) - Number(b.dataset.slotIndex));
   const slotMirrors = Array.from(document.querySelectorAll('output.slot-mirror'))
     .sort((a, b) => Number(a.dataset.slotIndex) - Number(b.dataset.slotIndex));
   const mirrorBySlot = new Map(slotMirrors.map((m) => [Number(m.dataset.slotIndex), m]));
 
-  // A quest may reference the same slot on several lines (e.g. `typeof` in
-  // two examples). Only the first occurrence is a real input; the rest are
-  // `.slot-echo` spans that mirror the value, so `tokens` still has exactly
-  // one entry per answer.
+  
+  
+  
+  
   const echoesBySlot = new Map();
   document.querySelectorAll('[data-echo-slot]').forEach((el) => {
     const n = Number(el.dataset.echoSlot);
@@ -729,7 +682,7 @@ function initQuestRunner() {
 
   if (!compileBtn || !tokenInput || !questIdInput || slotInputs.length === 0) return;
 
-  // Mark every slot on both layers (hidden input + visible mirror).
+  
   const markSlots = (cls) => {
     slotInputs.forEach((inp) => { inp.className = `slot-real ${cls}`; });
     slotMirrors.forEach((m) => {
@@ -740,9 +693,9 @@ function initQuestRunner() {
     });
   };
 
-  // Keep mirrors (and repeated-slot echoes) in sync with their inputs;
-  // clicks on the mirror focus the (invisible) real input; Enter submits the
-  // whole token tuple.
+  
+  
+  
   slotInputs.forEach((inp) => {
     const slot = Number(inp.dataset.slotIndex);
     const mirror = mirrorBySlot.get(slot);
@@ -751,7 +704,7 @@ function initQuestRunner() {
       syncEchoes(slot, inp.value);
     };
     inp.addEventListener('input', sync);
-    sync(); // heal any SSR/JS value drift on load
+    sync(); 
     if (mirror) mirror.addEventListener('click', () => inp.focus());
     inp.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -767,7 +720,7 @@ function initQuestRunner() {
   const networkErrorText = document.body.dataset.tNetworkError || 'Network error while checking the rune.';
 
   async function compileRune() {
-    // One token per slot, in slot order — the API validates the tuple.
+    
     const tokens = slotInputs.map((inp) => inp.value.trim());
     compileBtn.disabled = true;
 
@@ -789,13 +742,13 @@ function initQuestRunner() {
         if (mascotSpeech) {
           mascotSpeech.textContent = data.mascot_response;
         }
-        // Correct rune ⇒ calm cozy Ferris returns.
+        
         setMascotMood('cozy', 'runner-mascot-cozy', 'runner-mascot-grump');
         if (nextQuestBtn && data.next_quest_id) {
           nextQuestBtn.hidden = false;
-          // Server-side truth first, but never accept a URL that would leave
-          // the game the player is currently in: the next quest always
-          // belongs to the same language.
+          
+          
+          
           const base = currentGameBase();
           const fromServer = data.next_quest_url;
           nextQuestBtn.href = (typeof fromServer === 'string'
@@ -806,7 +759,7 @@ function initQuestRunner() {
         if (sidebarStatus) {
           sidebarStatus.textContent = `✅ ${questCompletedText}`;
         }
-        // Update XP counter with scaling bounce
+        
         if (xpCounter && typeof data.total_xp === 'number') {
           xpCounter.textContent = data.total_xp;
           const badge = xpCounter.parentElement;
@@ -816,7 +769,7 @@ function initQuestRunner() {
           }
         }
 
-        // Show floating toasts for newly unlocked achievements
+        
         if (Array.isArray(data.newly_unlocked_achievements) && data.newly_unlocked_achievements.length > 0) {
           data.newly_unlocked_achievements.forEach((ach, i) => {
             setTimeout(() => {
@@ -834,7 +787,7 @@ function initQuestRunner() {
         if (mascotSpeech) {
           mascotSpeech.textContent = data.mascot_response;
         }
-        // Wrong rune ⇒ the grumpy twin shows its indignation.
+        
         setMascotMood('grumpy', 'runner-mascot-cozy', 'runner-mascot-grump');
       }
     } catch (err) {
@@ -852,15 +805,11 @@ function initQuestRunner() {
 }
 
 
-/**
- * Floating celebration toast for newly unlocked achievements.
- * The "Achievement Unlocked!" headline comes from the SSR translation
- * (body data-attribute) — never hardcoded per-language.
- */
+
 function showAchievementToast(icon, title, xpBonus) {
   const toast = document.createElement('div');
   toast.className = 'achievement-toast';
-  // Stack toasts vertically so simultaneous unlocks remain readable.
+  
   const stackIndex = document.querySelectorAll('.achievement-toast').length;
   toast.style.bottom = `calc(2rem + ${stackIndex * 5.4}rem)`;
   toast.innerHTML = `
@@ -883,28 +832,17 @@ function showAchievementToast(icon, title, xpBonus) {
 }
 
 
-/* -------------------------------------------------------------
- * 7. GLOBAL ACHIEVEMENT TOAST PIPELINE (any page)
- * ------------------------------------------------------------- */
+
 
 let achDrainInFlight = false;
 
-/**
- * Boot the global pipeline: one drain shortly after every page load (catches
- * achievements granted between visits / by SSR actions) plus a periodic poll
- * so unlocks become visible without a manual reload.
- */
+
 function initGlobalAchievements() {
   setTimeout(() => { drainAchievements(); }, 400);
   setInterval(() => { drainAchievements(); }, 25000);
 }
 
-/**
- * Drain all achievements that were unlocked (notified = 0) for the current
- * session and show them as sequential glowing toasts. Single-flight guarded.
- * After showing a batch it re-checks once more — a bonus XP award may itself
- * have crossed another achievement threshold ("there may be more").
- */
+
 async function drainAchievements(depth = 0) {
   if (achDrainInFlight) return;
   achDrainInFlight = true;
@@ -919,11 +857,11 @@ async function drainAchievements(depth = 0) {
     for (const ach of list) {
       showAchievementToast(ach.icon, ach.title, ach.xp_bonus);
       shown += 1;
-      // Pace the toasts so each one is readable before the next appears.
+      
       await new Promise(resolve => setTimeout(resolve, 1400));
     }
   } catch {
-    // Toasts are decorative — silently tolerate network/envelope errors.
+    
   } finally {
     achDrainInFlight = false;
   }
@@ -934,12 +872,7 @@ async function drainAchievements(depth = 0) {
 }
 
 
-/* -------------------------------------------------------------
- * 8. MASCOT MOOD SWAP (wrong answer ⇒ grumpy Ferris)
- *    Every mascot home has a cozy <svg> and a grumpy twin; flipping
- *    their [hidden] attribute swaps the mood. Both include the same
- *    SVG partials, so the swap is instant (no fetching).
- * ------------------------------------------------------------- */
+
 
 function setMascotMood(mood, cozyId, grumpId) {
   const cozy = document.getElementById(cozyId);
@@ -950,18 +883,13 @@ function setMascotMood(mood, cozyId, grumpId) {
   grump.hidden = !grumpy;
 }
 
-/* -------------------------------------------------------------
- * 9. SKY PARALLAX — the moon/sun orb drifts up slowly on scroll
- *    (about 4–8x slower than the scroll itself; factor = 1/6,
- *    mirroring the reference site's dreamy night sky).
- *    rAF-throttled translate3d; honours prefers-reduced-motion.
- * ------------------------------------------------------------- */
+
 function initSkyParallax() {
   const sky = document.getElementById('sky-parallax');
   if (!sky) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  const SLOWDOWN = 16; // orb moves at 1/16 of the scroll speed
+  const SLOWDOWN = 16; 
   let ticking = false;
 
   const apply = () => {
@@ -979,11 +907,7 @@ function initSkyParallax() {
   apply();
 }
 
-/* -------------------------------------------------------------
- * 10. SCROLL PROGRESS — the 8px gradient strip on top of the
- *     sticky header (see .scroll-progress in layout.css).
- *     rAF-throttled scaleX 0 → 1 across the whole page.
- * ------------------------------------------------------------- */
+
 function initScrollProgress() {
   const bar = document.getElementById('scroll-progress');
   if (!bar) return;
@@ -1009,22 +933,11 @@ function initScrollProgress() {
   apply();
 }
 
-/* -------------------------------------------------------------
- * 11. LIGATURE PLAYGROUND (home page, fonts section)
- *     - .lig-typer rows type their sequence character by character
- *       so the JetBrains Mono ligature snaps in when the last
- *       char lands; then it clears and types again.
- *     - #lig-play-* try-it-yourself field is the quest-runner mirror
- *       trick again: an invisible real <input> (value holder, 32 chars
- *       max) plus a visible <output> mirror that renders the
- *       ligatures. Chromium breaks ligatures inside <input> and
- *       [contenteditable] — but not inside <output>.
- *     - #home-open-register opens the register modal.
- * ------------------------------------------------------------- */
+
 function initLigaturePlayground() {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // --- live typing rows ---
+  
   const typers = Array.from(document.querySelectorAll('.lig-typer'));
   if (typers.length) {
     if (reduced) {
@@ -1037,7 +950,7 @@ function initLigaturePlayground() {
     }
   }
 
-  // --- try-it-yourself field (invisible input + visible output mirror) ---
+  
   const playForm = document.getElementById('lig-play-form');
   const playInput = document.getElementById('lig-play-input');
   const playMirror = document.getElementById('lig-play-mirror');
@@ -1047,26 +960,26 @@ function initLigaturePlayground() {
     const MAX = 32;
 
     const syncPlay = () => {
-      // maxlength=32 already truncates typed & pasted text at the browser
-      // level; this is a belt-and-suspenders trim for programmatic input.
+      
+      
       if (playInput.value.length > MAX) {
         playInput.value = playInput.value.slice(0, MAX);
       }
-      // <output>.value reflects/sets its text content — the mirror renders
-      // the ligatures Chromium would break.
+      
+      
       playMirror.value = playInput.value;
       if (playCount) playCount.textContent = `${playInput.value.length} / ${MAX}`;
     };
 
     playInput.addEventListener('input', syncPlay);
-    // A click into the (invisible) field must land the caret in the input.
+    
     playMirror.addEventListener('click', () => playInput.focus());
-    // Enter must not submit the decorative form (no server endpoint here).
+    
     playInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') e.preventDefault();
     });
     playForm?.addEventListener('submit', (e) => e.preventDefault());
-    syncPlay(); // heal any SSR/JS value drift on load
+    syncPlay(); 
   }
 
   // --- register button in the play section opens the real modal ---
@@ -1103,13 +1016,7 @@ function runLigTyper(el, startDelay) {
   }, startDelay);
 }
 
-/* -------------------------------------------------------------
- * 12. ACCOUNT CABINET (/account) — 2-step forms over the API
- *     * nickname: always editable (never unique)
- *     * email: request code → confirm code (unique, verified)
- *     * password: current password required, else → /recovery
- *     * other devices: merge their progress, then sign them out
- * ------------------------------------------------------------- */
+
 function initAccountUI() {
   const lang = document.body.dataset.lang || 'en';
 
@@ -1376,11 +1283,7 @@ function initAccountUI() {
   });
 }
 
-/* -------------------------------------------------------------
- * 13. PASSWORD RECOVERY (/recovery) — 2-step ritual
- *     step 1: email → code (purpose = 'recovery')
- *     step 2: code + new password → done panel
- * ------------------------------------------------------------- */
+
 function initRecoveryUI() {
   const form1 = document.getElementById('form-recovery-1');
   const form2 = document.getElementById('form-recovery-2');

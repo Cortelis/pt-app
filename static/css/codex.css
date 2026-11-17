@@ -1,6 +1,4 @@
-﻿/* ==========================================================================
-   STAGE 6: KNOWLEDGE CODEX (/codex)
-   ========================================================================== */
+﻿
 .codex-container {
   max-width: var(--container-max);
   margin: 0 auto;
@@ -95,7 +93,7 @@
     }
   }
 
-  /* Codex Sections */
+
   .codex-section {
     display: flex;
     flex-direction: column;
@@ -122,7 +120,7 @@
     }
   }
 
-  /* Grid of Codex Rune Cards */
+
   .codex-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
@@ -205,7 +203,7 @@
         line-height: 1.55;
       }
 
-      /* Monospace Doctrine Code Block */
+
       .card-code {
         background: var(--code-bg);
         border: 1px solid var(--code-border);
@@ -226,7 +224,7 @@
         .hl { color: #fde047; font-weight: 700; text-decoration: underline; }
       }
 
-      /* Rule Box / Key Takeaway */
+
       .card-rule-box {
         background: var(--bg-secondary);
         border-radius: var(--radius-sm);
@@ -268,11 +266,9 @@
   }
 }
 
-/* =============================================================
- * SECTION OVERVIEW GRID (/codex) + SECTION & ARTICLE PAGES
- * ============================================================= */
 
-/* Standalone link style — re-usable outside .codex-card .card-footer */
+
+
 .quest-btn-link {
   text-decoration: none;
   font-size: 0.84rem;
@@ -289,7 +285,7 @@
   }
 }
 
-/* --- Section cards grid (11 chapters) --- */
+
 .codex-sections-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -392,7 +388,7 @@
   }
 }
 
-/* --- Breadcrumbs on section / article pages --- */
+
 .section-breadcrumbs {
   display: flex;
   align-items: center;
@@ -421,7 +417,7 @@
   }
 }
 
-/* --- Section page progress bar --- */
+
 .section-progress-wrap {
   width: 100%;
   max-width: 560px;
@@ -470,7 +466,7 @@
   }
 }
 
-/* --- Article teaser block on the section page --- */
+
 .codex-article-teaser {
   background: var(--bg-surface);
   border: 1px dashed var(--border-color);
@@ -508,7 +504,7 @@
   }
 }
 
-/* --- Long-form article page --- */
+
 .codex-article-container {
   max-width: 820px;
   margin: 0 auto;
@@ -605,7 +601,7 @@
     color: var(--accent-primary);
   }
 
-  /* Multi-line code example (trusted HTML from articles.rs) */
+
   pre {
     font-family: var(--font-mono);
     font-size: 0.85rem;
@@ -677,9 +673,7 @@
   gap: 1.25rem;
 }
 
-/* These two links are meta-navigation (this chapter, the codex index); the
-   pink pills below them are the chapter walk. Keep the meta row quiet so the
-   two rows do not compete. */
+
 .codex-article-footer .quest-btn-link {
   font-size: 0.82rem;
   color: var(--text-muted);
@@ -692,7 +686,7 @@
 
 
 
-/* Shown when the chapter has an article, but not in the reader's language. */
+
 .article-lang-note {
   margin: 0 auto;
   max-width: 640px;

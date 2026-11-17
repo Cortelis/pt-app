@@ -1,6 +1,4 @@
-﻿/* =============================================================
- * STAGE 5: QUEST RUNNER ENGINE (/quest/:id)
- * ============================================================= */
+﻿
 
 .runner-container {
   display: flex;
@@ -10,7 +8,7 @@
   margin: 0 auto;
 }
 
-/* --- Breadcrumbs --- */
+
 .runner-breadcrumbs {
   display: flex;
   align-items: center;
@@ -39,7 +37,7 @@
   }
 }
 
-/* --- Main Layout: 2 Columns --- */
+
 .runner-layout {
   display: grid;
   grid-template-columns: 1fr 330px;
@@ -57,7 +55,7 @@
   gap: 1.5rem;
 }
 
-/* --- Briefing Card --- */
+
 .runner-briefing-card {
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
@@ -129,7 +127,7 @@
     }
   }
 
-  /* Mascot Speech Box */
+
   .runner-mascot-box {
     display: flex;
     align-items: flex-start;
@@ -158,7 +156,7 @@
   }
 }
 
-/* --- Runic Code Altar (Editor Card) --- */
+
 .runner-editor-card {
   background: var(--code-bg);
   border: 1.5px solid var(--code-border);
@@ -246,11 +244,7 @@
     }
   }
 
-  /* ------------------------------------------------------------------
-     Slot anatomy (Chromium/Blink ligature workaround): a hidden real
-     <input> holds the value; a visible <output> mirror renders it — Blink
-     breaks JetBrains Mono ligatures inside <input>, not inside <output>.
-     ------------------------------------------------------------------ */
+
   .slot-field {
     display: inline-flex;
     position: relative;
@@ -258,12 +252,7 @@
     margin: 0;
   }
 
-  /* The real, focusable input layered over the mirror. The glyphs it holds
-     are invisible (the mirror renders them, with ligatures), but the caret
-     must stay visible: opacity: 0 hides the caret too, which is why a click
-     into the slot showed no cursor. Metrics (border, padding, font,
-     line-height, text-align) mirror .runner-slot-input 1:1 so the caret
-     lands exactly on the visible glyphs. */
+
   .slot-real {
     position: absolute;
     inset: 0;
@@ -287,23 +276,12 @@
     outline: none;
   }
 
-  /* Selecting the value inside the input shows only soft highlight boxes:
-     the glyphs stay transparent (the mirror already renders them). */
+
   .slot-real::selection {
     background: rgba(244, 114, 182, 0.25);
   }
 
-  /* Visible mirror: renders the ligatures Chromium would break. Slightly
-     smaller than the code text — answers are capped at 14 chars and the
-     slot stays compact.
-     NO letter-spacing here, ever: any non-zero letter-spacing makes
-     Blink/Chromium skip optional OpenType ligatures (CSS Text 3
-     "letter-spacing", CSS Fonts 4 §7.2 precedence — that rule outranks
-     font-variant-*, and only font-feature-settings outranks it). JetBrains
-     Mono's code ligatures (>=, ->, ==, +=) live in `calt`, so they silently
-     fall apart — while Firefox, which ignores that rule, keeps them joined.
-     :root { font-variant-ligatures: contextual } in tokens.css cannot save
-     this rule; `letter-spacing: normal` pins tracking to zero on purpose. */
+
   .runner-slot-input {
     display: inline-block;
     min-width: 2.5ch;
@@ -323,14 +301,14 @@
     transition: all var(--transition-normal);
   }
 
-  /* Focus indication lives on the mirror (the input itself is invisible). */
+
   .slot-field:focus-within .runner-slot-input {
     border-style: solid;
     border-color: var(--border-focus);
     box-shadow: 0 0 0 3px rgba(244, 114, 182, 0.25);
   }
 
-  /* While empty, the mirror shows the dimmed placeholder template. */
+
   .runner-slot-input:empty::before {
     content: attr(data-placeholder);
     color: var(--text-muted);
@@ -352,9 +330,7 @@
     animation: slot-shake 0.35s ease;
   }
 
-  /* Repeated slot marker: the value is mirrored from the single real input
-     (see the echo handling in app.js). Dashed underline instead of a full
-     input box so it reads as "the same rune, shown twice". */
+
   .slot-echo {
     display: inline-block;
     min-width: 2.5ch;
@@ -381,7 +357,7 @@
     color: #f87171;
   }
 
-  /* Editor Actions Bar */
+
   .editor-actions-bar {
     display: flex;
     align-items: center;
@@ -434,7 +410,7 @@
     }
   }
 
-  /* Diagnostic Feedback Box */
+
   .runner-feedback-box {
     margin: 0 1rem 1rem;
     padding: 0.75rem 1rem;
@@ -465,7 +441,7 @@
   40%, 80% { transform: translateX(4px); }
 }
 
-/* --- Runner Sidebar --- */
+
 .runner-sidebar {
   display: flex;
   flex-direction: column;
@@ -493,7 +469,7 @@
     }
   }
 
-  /* Collapsible Hint Details */
+
   .hint-details {
     .hint-summary {
       cursor: pointer;
@@ -533,7 +509,7 @@
     }
   }
 
-  /* Specs & Nav Box */
+
   .specs-card {
     .spec-row {
       display: flex;

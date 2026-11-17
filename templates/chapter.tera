@@ -9,7 +9,7 @@
 {% block content %}
 <div class="adventures-container">
 
-  <!-- Breadcrumb -->
+  {# Breadcrumb #}
   <nav class="chapter-breadcrumbs" aria-label="Breadcrumb">
     <a href="/adventures?lang={{ lang }}" class="crumb-link">{{ translation.games_badge }}</a>
     <span class="crumb-sep">/</span>
@@ -18,7 +18,7 @@
     <span class="crumb-current">{{ chapter_title }}</span>
   </nav>
 
-  <!-- Chapter Hero -->
+  {# Chapter Hero #}
   <header class="adventures-hero">
     <div class="adventures-badge">{{ chapter_icon }} §{{ chapter_num }}</div>
     <h1 class="adventures-title">{{ chapter_title }}</h1>
@@ -40,7 +40,7 @@
     </div>
   </header>
 
-  <!-- Quest cards of this chapter -->
+  {# Quest cards of this chapter #}
   <section class="realm-section active-realm">
     <div class="quest-grid">
       {% for q in quests %}
@@ -70,7 +70,7 @@
     </div>
   </section>
 
-  <!-- Deep-dive codex article (graceful "coming soon" when absent) -->
+  {# Deep-dive codex article (graceful "coming soon" when absent) #}
   <section class="chapter-article-teaser">
     {% if has_article %}
       <a href="/{{ game.slug }}/codex/{{ chapter_id }}/article?lang={{ lang }}" class="btn-article-open">
@@ -81,7 +81,7 @@
     {% endif %}
   </section>
 
-  <!-- Chapter navigation: prev / all / next -->
+  {# Chapter navigation: prev / all / next #}
   <nav class="chapter-nav-row" aria-label="Chapters">
     {% if prev_chapter %}
       <a href="/{{ game.slug }}/adventures/{{ prev_chapter.id }}?lang={{ lang }}" class="chapter-nav-btn prev">

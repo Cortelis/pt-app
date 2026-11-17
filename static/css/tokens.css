@@ -29,7 +29,7 @@
 
 
 :root {
-  /* Common Brand Colors */
+
   --font-sans: "Google Sans", 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, Monaco, 'Cascadia Mono', 'Sarasa Mono SC', 'Noto Sans Mono CJK SC', monospace;
   font-variant-ligatures: contextual;
@@ -58,7 +58,7 @@
   --container-max: 1140px;
 }
 
-/* Dark Theme (Default) */
+
 [data-theme="dark"], :root:not([data-theme="light"]) {
   --bg-primary: #12131c;
   --bg-secondary: rgb(from #1a1c29 r g b / .5);
@@ -88,7 +88,7 @@
   --code-border: #2e334a;
 }
 
-/* Light Theme */
+
 [data-theme="light"] {
   --bg-primary: #faf8ff;
   --bg-secondary: rgb(from #fcf3fc r g b / .5);
@@ -116,7 +116,7 @@
   --code-border: #e2e8f0;
 }
 
-/* Global Reset */
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -146,21 +146,13 @@ body {
 }
 
 .slot-input {
-  /* The visual token element is now an <output> mirror: Chromium/Blink
-     breaks JetBrains Mono ligatures inside <input>, so the editable field
-     is invisible and the mirror renders the ligatures. */
+
 }
 button {
   font-family: inherit;
 }
 
-/* Chromium/Blink's UA stylesheet assigns <code>, <kbd>, <samp> and <pre> the
-   generic `font-family: monospace` (Consolas on Windows — which has NO
-   ligatures). A UA rule on the element itself beats plain inheritance, so
-   JetBrains Mono inherited from a parent (.lig-table) silently loses the
-   duel — this is why the left column of the ligature table rendered raw
-   glyphs while the <span>-based typers ligated fine. Pin the app mono stack
-   explicitly. */
+
 code, kbd, samp, pre {
   font-family: var(--font-mono);
   font-variant-ligatures: contextual;
